@@ -527,14 +527,15 @@ changes at most every 4 notes, with a visible clef change.
 ★★★ ≥ 95% with an average under 2 s (starting values, to tune). XP and streaks work as in the rhythm modes.
 Under the score, Round done says what the next star needs (since 0.26.0; before, ten of ten right at 2.5 s a note gave
 two stars with no reason): *First star: 70% right*, *Second star: 85% right*, and for the third *Third star: 95% right*,
-*Third star: average under 2 s a note*, or both in one line. With three stars, or with no note answered, there is no
-line. The numbers come from the star rule itself (`NOTE_STAR_RULE` and `nextNoteStar` in `src/core/noteRound.ts`).
+*Third star: average under 2 s a note*, or both in one line. In a round under 20 notes one miss is already below 95%,
+so the line says *Third star: every note right* there (`thirdStarNeedsAll`): a lesson of 7 or 10 notes has no 95%
+anyone can work out. With three stars, or with no note answered, there is no line. The numbers come from the star rule itself (`NOTE_STAR_RULE` and `nextNoteStar` in `src/core/noteRound.ts`).
 Round done's *Needs practice* shows each missed, hinted or slow note, all of them, in rows that wrap (as *Practice
 missed notes* drills them all; the row's name stays beside its first chips), as the player reads it (since 0.10.0;
 before, in scientific pitch, *F5 ×3*): a chip with a small staff (the note's clef and the note, with its own sign; no
 key signature at this size), the name in the player's note names (fa♯ or F♯), and ×count or the seconds. Screen readers
 hear e.g. *fa, F on the top line (treble clef), missed 3 times* or *…, answered with a hint*. A note right only with a
-hint is not right (the score), and *Practice missed notes* drills it, so it has a row of its own, *With a hint*, between
+hint is not right (the score; in a lesson that meets a note hints are free, §8.2), and *Practice missed notes* drills it, so it has a row of its own, *With a hint*, between
 *Missed* and *Slow*; *Nothing to practise: every note right, none over 3 s.* shows only when all three are empty
 (since 0.26.0; before, *…, and quick.*, which a round with every answer under 3 s but 2 s or more on average also read,
 beside two stars for not being quick enough). The
@@ -1260,7 +1261,9 @@ by hand 10 or more.
   it (*G (sol)* or *sol (G)*), where it sits (*the G line the clef curls around* for sol, else its place: *the bottom
   line*), and *Learn more* to the Learn section about its clef (8.2). **Listen** plays the note, also with *Hear the
   notes* off; **Start** begins the round. While it is open no key answers a note and no clock runs. It shows until
-  Start has been pressed once (`prefs.seenIntros`, ids `pitch:sol` … `pitch:si`). Before 0.26.0 the lesson started on
+  Start has been pressed once (`prefs.seenIntros`, ids `pitch:sol` … `pitch:si`), and not at all for a lesson that
+  already has a result: that player met the note before the sheet existed. A double tap on Start does not answer
+  the first note (the tap guard, as on every Start). Before 0.26.0 the lesson started on
   its first question, and the only explanation was the hint.
 - Its **hints are free**: a right answer after a hint counts as right (the score, the stars, Needs practice, weak
   spots), it moves on by itself like any right answer, and the note's clock starts again when the hint opens, so
@@ -1268,10 +1271,10 @@ by hand 10 or more.
   *Meet sol* gave 90%, two stars and sol under Needs practice.
 
 **Titles in the player's note names** (since 0.26.0). The First notes units, their lessons and their badge on the
-Path name the note as the player names notes (Settings and the *do re mi · A B C* switch, §3.5): with letters, the
-default in English and Dutch, *G: the 2nd line*, *Meet G*, *Write G*, *G on the piano*, *Hear E*, and the badge *G*;
+Path name the note as the player names notes (the *do re mi · A B C* switch on the play screen, §3.5): with letters,
+the default in English and in Dutch outside Belgium, *G: the 2nd line*, *Meet G*, *Write G*, *G on the piano*, *Hear E*, and the badge *G*;
 with do re mi *Sol: the G line*, *Meet sol*, *Hear mi* and the badge *sol*, as before for everyone. So do the hear
-question and its line (*Which note comes after G?*, *Listen: first G, then the note.*). Each title is one message with
+question and its line (*Which note comes after G?*, *Listen: first G, then the note.*; §3.5 quotes them in do re mi). Each title is one message with
 both names (`{names, select, letters {G} other {sol}}`), filled by `pathText` in `src/ui/lib/lessons.ts`; a title
 shown without the setting reads in do re mi. Feedback and questions that name a note keep both names, the player's
 first (*Write G (sol) on the staff*). Before 0.26.0 the titles were in do re mi for everyone, since the default became
@@ -1300,7 +1303,7 @@ letters in 0.10.0: a lesson called *Meet sol* showed a note marked G.
   whatever font the device draws ★ with: the stars are 15 px tall. The current unit has no *Next: lesson …* line under
   it (since 0.10.0): its Start button already says it. Once the whole path is done, Start plays the last lesson again
   and says so (*Play lesson 26.5 again*, nl *Speel les 26.5 nog een keer*), as Home's card says *Play again*. A note
-  unit's node shows its note (*sol*), a rhythm unit's its glyph; a word there (*Mix*) comes from the catalog.
+  unit's node shows its note in the player's names (*G* or *sol*), a rhythm unit's its glyph; a word there (*Mix*) comes from the catalog.
 - A locked unit shows its title and a lock at the right of its row (screen readers hear *Locked*). What opens it is
   said once, under the first locked unit: *Opens with 2 stars on every unit N lesson* (since 0.10.0; before, every
   locked unit repeated it). The title row is faded (0.6), the hint is not: it is text the player reads, 4.5:1 on the
@@ -1637,7 +1640,9 @@ called *Find your level*, not a test, so it is not mixed up with *Test yourself*
 
 A part plays the setup of the unit review it names (the notes, clefs, keys and tasks of that lesson; the meters,
 values and tempo of that rhythm lesson) with the length above, so the test needs no content of its own and follows the
-path when lessons change. The notes part reads, writes and hears in turns, as the review does.
+path when lessons change. The notes part reads, writes and hears in turns, as the review does. The line under each
+checkpoint names its notes as the player names notes, like the path's titles (since 0.26.0, §8.2): *G and E · quarter
+and half notes · rests* with letters, *Sol and mi · …* with do re mi (0.25.0 wrote do re mi for everyone).
 
 **Passing.** A checkpoint is passed when both parts reach two stars' worth: 85% of the notes right (`noteStars`) and
 75% rhythm accuracy (`STAR_ACCURACY[2]`), the scores that open the next lesson. Each part is played once: no Hint, no
@@ -1788,7 +1793,7 @@ Built in v0.3 (ahead of v1.2, whose rhythm chapters 1–7 come next; the Learn t
   positions, at most two in a row), at most two moves the same way, clef runs of 4–6 notes, a new key every 5 notes when
   mixed, extra signs on a quarter of the notes, weak spots and *Practice missed notes* boosted), judging (names need the
   written spelling; the piano accepts the sounding key), the score (right without a hint / answered; hints count as not
-  right), weak spots (misses +2, hints and answers over 3 s +1, quick right answers −1; 0–5 per note) and XP: notes ×
+  right, except in a lesson that meets a note, §8.2), weak spots (misses +2, hints and answers over 3 s +1, quick right answers −1; 0–5 per note) and XP: notes ×
   (2 + difficulty / 4) × accuracy, + 5 for 3 stars. Mixed input alternates names and piano every 5 notes.
 - **Screens:** Home's free practice is two tiles (Rhythm, Read notes); Read notes setup, Key, Name it (names with the
   sign row, or the piano; computer keys on desktop; a right answer moves on by itself after 0.7 s, a wrong one waits

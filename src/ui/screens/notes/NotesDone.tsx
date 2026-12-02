@@ -10,6 +10,7 @@ import {
   letterOf,
   missedIds,
   nextNoteStar,
+  thirdStarNeedsAll,
   NOTE_STAR_RULE,
   roundKeys,
   scoreRound,
@@ -98,6 +99,8 @@ export function NotesDone(): JSX.Element | null {
   const outcomeBadge = outcome && outcome.kind !== 'passed' ? <OutcomeBadge outcome={outcome} /> : null;
   // The star rule on the score it was given for (a lesson's counts the notes left unanswered); nothing answered: no line.
   const nextStar = d.total > 0 ? nextNoteStar(r.accuracy, r.avgMs) : null;
+  // In a short round the third star's 95% is every note: say that, not a percentage.
+  const nextStarKey = nextStar && (nextStar === 'accuracy' || nextStar === 'both') && thirdStarNeedsAll(r.total) ? nextStar + 'All' : nextStar;
   // Achievements the round earned without a level (a 7-day streak): badges here; with a level, the level-up sheet lists them.
   const achieved = leveledUp ? [] : reward.achievements;
 
@@ -121,7 +124,7 @@ export function NotesDone(): JSX.Element | null {
         {/* What the next star needs, so two stars for every note right (but slowly) are no riddle. */}
         {nextStar && (
           <div className="muted-text score-next">
-            {t('notes.done.nextStar.' + nextStar, {
+            {t('notes.done.nextStar.' + nextStarKey, {
               pct: nextStar === 'one' ? NOTE_STAR_RULE.one : nextStar === 'two' ? NOTE_STAR_RULE.two : NOTE_STAR_RULE.three,
               secs: NOTE_STAR_RULE.fastMs / 1000,
             })}

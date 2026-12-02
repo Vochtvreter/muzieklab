@@ -896,8 +896,28 @@ test.describe('a double tap on Start', () => {
     await page.goto('./#/path');
     await doubleTap(page, page.getByRole('button', { name: 'Start lesson 1.1' }));
     await expect(page).toHaveURL(/#\/notes\/play$/);
+    // The lesson opens on its new note's sheet, and the second tap did not press its Start.
+    const sheet = page.getByRole('dialog', { name: 'Meet G' });
+    await expect(sheet).toBeVisible();
+    await doubleTap(page, sheet.getByRole('button', { name: 'Start' }));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Next note/ })).toBeDisabled();
     expect(await page.evaluate(() => localStorage.getItem('muzieklab.progress.v1') ?? '')).not.toContain('pitch:1.1');
+  });
+
+  test('a new note on a phone: Start on its sheet starts the round, and the answer under the finger is not pressed', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.phone);
+    await page.goto('./#/path');
+    await page.getByRole('button', { name: 'Start lesson 1.1' }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Meet G' });
+    await expect(sheet).toBeVisible();
+    // Once Start lesson's own guard is over.
+    await page.waitForTimeout(500);
+    await doubleTap(page, sheet.getByRole('button', { name: 'Start' }));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Nothing answered: no feedback, and the round is still on its first note.
+    await expect(page.getByRole('button', { name: /^Next note/ })).toBeDisabled();
+    await expect(page.locator('.nplay-count')).toHaveText('1 / 7');
   });
 
   test('writing a note on a phone: Check shows why it is wrong, and Next note under the finger is not pressed', async ({ page }) => {

@@ -12,6 +12,7 @@ import {
   noteRoundXp,
   noteMidi,
   nextNoteStar,
+  thirdStarNeedsAll,
   noteStars,
   pianoKeyMidi,
   roundExtras,
@@ -250,6 +251,9 @@ describe('scoreRound', () => {
     expect(nextNoteStar(100, 2500)).toBe('speed');
     expect(nextNoteStar(90, 2500)).toBe('both');
     expect(nextNoteStar(100, 1999)).toBeNull();
+    // Under 20 notes one miss is below 95%: the third star needs every note right (19 of 20 is exactly 95%).
+    expect([7, 10, 19].map(thirdStarNeedsAll)).toEqual([true, true, true]);
+    expect([0, 20, 50].map(thirdStarNeedsAll)).toEqual([false, false, false]);
     expect(noteStars(100, 2500)).toBe(2);
   });
 

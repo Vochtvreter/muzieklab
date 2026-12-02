@@ -140,7 +140,10 @@ Note units (DESIGN.md §8.2) work the same way, in `src/game/notesPath.ts`:
    notes defaults fill the rest. First notes units come from `FIRST_NOTES` (`pitchUnit`): a new note there is one
    entry, with its name and staff position. A lesson with a key signature or extra signs needs nothing more for its
    sign: every round, and Home's preview, is picked to show it (`noteLessonSeed`, `noteLessonMisses`).
-2. **Text:** `path.notes.u{n}.title` and `l1` … `l5` (or `path.keys.…`, `path.pitch.…`) in `en.json`.
+2. **Text:** `path.notes.u{n}.title` and `l1` … `l5` (or `path.keys.…`, `path.pitch.…`) in `en.json`. A First notes
+   unit names its note both ways in one message, `{names, select, letters {G} other {sol}}`, for its title, its
+   lessons and its `glyph` (the badge on the Path); the screens fill it in with `pathText`. Its first lesson meets
+   the note: it opens on the intro sheet and its hints are free (`meetNote` in `src/game/notesPath.ts`).
 3. **Place it:** add it to `ORDER` in `src/game/tracks.ts`.
 4. **Run `npm test`.** `src/game/notesPath.test.ts` checks the numbering, the texts, that every preset is valid and
    can be played, that every Keys round asks for its sign, and the order of the units; `src/game/tracks.test.ts` the

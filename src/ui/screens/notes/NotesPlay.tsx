@@ -29,6 +29,7 @@ import {
   type Step,
 } from '../../../core/api';
 import { meetNote } from '../../../game/notesPath';
+import { progressKey } from '../../../game/track';
 import { pathLessonOf } from '../../../game/tracks';
 import { PitchStaff, type PitchMark, type PitchNote } from '../../../render/PitchStaff';
 import { staffRoom, stepAtY } from '../../../render/pitchDraw';
@@ -126,7 +127,10 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   // and its hints are free (§3.5): the lesson is there to get to know the note.
   const meet = run.lesson ? meetNote(run.lesson.track, run.lesson.id) : null;
   const freeHints = meet !== null;
-  const [intro, setIntro] = useState<'open' | null>(() => (meet && !state.prefs.seenIntros.includes(meet.id) ? 'open' : null));
+  // Not for a player who played this lesson before the sheet existed: a saved result means the note is known.
+  const [intro, setIntro] = useState<'open' | null>(() =>
+    meet && !state.prefs.seenIntros.includes(meet.id) && !state.progress.lessons[progressKey(run.lesson!.track, run.lesson!.id)] ? 'open' : null,
+  );
   const { shown: introShown, closing: introClosing } = useLingering(intro, 240);
   const note = notes[i];
   const task = note.task;
@@ -595,6 +599,8 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   // Start on the intro sheet: it has been seen (it shows once), and the first note's clock starts now.
   const startRound = (): void => {
     if (meet) dispatch({ type: 'prefs', patch: { seenIntros: [...new Set([...state.prefs.seenIntros, meet.id])] } });
+    // A double tap on Start must not answer the first note with its second tap.
+    guardFollowUpTap();
     setIntro(null);
     shownAt.current = performance.now();
   };

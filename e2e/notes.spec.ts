@@ -159,7 +159,7 @@ test('read notes lesson: three right, then skipped, is not "every note right"', 
   await expect(page.getByRole('heading', { name: 'Lesson 15.1 done' })).toBeVisible();
   await expect(page.getByText(/^3 of 10 notes right/)).toBeVisible();
   await expect(page.getByText('Get 2 stars to open lesson 15.2')).toBeVisible();
-  await expect(page.getByText('Nothing to practise: every note right, and quick.')).toHaveCount(0);
+  await expect(page.getByText('Nothing to practise: every note right, none over 3 s.')).toHaveCount(0);
 });
 
 test('read notes: a note answered with a hint is on Needs practice, which Practice missed notes drills', async ({ page }) => {
@@ -181,7 +181,7 @@ test('read notes: a note answered with a hint is on Needs practice, which Practi
   }
   await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
   await expect(page.locator('.score-sub')).toHaveText(/^9 of 10 notes right · .+ · 1 with a hint · /);
-  await expect(page.getByText('Nothing to practise: every note right, and quick.')).toHaveCount(0);
+  await expect(page.getByText('Nothing to practise: every note right, none over 3 s.')).toHaveCount(0);
   const hinted = page.getByRole('list', { name: 'With a hint' }).getByRole('listitem');
   await expect(hinted).toHaveCount(1);
   await expect(hinted.first()).toHaveAccessibleName(new RegExp(`^${letterOf(notes[2].step)} on the .+ \\(treble clef\\), answered with a hint$`));
@@ -1778,6 +1778,30 @@ test('read notes lesson: outside a lesson that meets a note, a hint still counts
   await expect(page.getByText('2 / 7', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Skip to summary' }).click();
   await expect(page.locator('.score-sub')).toContainText('1 with a hint');
+});
+
+test('read notes lesson: no intro for a lesson played before, and a short round says the third star needs every note', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  // Meet G and Write G were passed before the intro sheet existed: nothing in seenIntros.
+  await seedStorage(page, { progress: { lessons: pathUpTo('1.2') }, prefs: { noteNames: 'letters' } });
+  await page.goto('./#/path');
+  await page.getByRole('button', { name: /^Play lesson 1\.1 · Meet G/ }).click();
+  await expect(page.getByText('1 / 7', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Quit' }).click();
+  // G on the piano: one wrong key, then six right. 6 of 7 is two stars, and the third needs all 7 (95% of 7).
+  await page.goto('./#/path');
+  await page.getByRole('button', { name: 'Start lesson 1.3' }).click();
+  await expect(page.getByText('1 / 7', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'A, la' }).click();
+  await page.getByRole('button', { name: /^Next note/ }).click();
+  for (let n = 2; n <= 7; n++) {
+    await expect(page.getByText(`${n} / 7`, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'G, sol' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Lesson 1.3 done' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+  await expect(page.locator('.score-next')).toHaveText(/^Third star: every note right/);
 });
 
 test('the path names its notes as the player does: letters or do re mi, in titles, the badge and the hear question', async ({ page }) => {

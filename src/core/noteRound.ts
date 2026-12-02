@@ -382,6 +382,12 @@ export function nextNoteStar(accuracy: number, avgMs: number): 'one' | 'two' | '
   return accuracy < NOTE_STAR_RULE.three ? (slow ? 'both' : 'accuracy') : 'speed';
 }
 
+/**
+ * The third star's 95% means every note right in a round this short: under 20 notes, one miss is already below it.
+ * Round done then says so, instead of a percentage nobody can work out for 7 notes.
+ */
+export const thirdStarNeedsAll = (total: number): boolean => total > 0 && ((total - 1) / total) * 100 < NOTE_STAR_RULE.three;
+
 export interface NoteChip {
   id: string;
   clef: Clef;

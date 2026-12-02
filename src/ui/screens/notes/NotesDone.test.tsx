@@ -64,6 +64,8 @@ describe('Round done: the score', () => {
     );
     expect(document.querySelector('.score-pct')?.textContent).toBe('94%');
     screen.getByRole('img', { name: '2 of 3 stars' });
+    // Under 20 notes the third star's 95% is every note: the line says that, not a percentage.
+    expect(document.querySelector('.score-next')?.textContent).toBe('Third star: every note right');
   });
 });
 

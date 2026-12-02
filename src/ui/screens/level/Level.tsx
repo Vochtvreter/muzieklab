@@ -33,7 +33,11 @@ import { useStartCheckpoint } from './flow';
 const partName = (part: LevelPart): string => t(part === 'notes' ? 'level.partNotes' : 'level.partRhythm');
 const passMark = (part: LevelPart): number => (part === 'notes' ? NOTES_PASS : RHYTHM_PASS);
 const unitsText = (i: number): string => t('level.units', { first: CHECKPOINTS[i].first, last: CHECKPOINTS[i].last });
-const whatText = (i: number): string => t('level.what' + (i + 1));
+/** What a checkpoint covers, its notes named as the player names them (§8.2, *Titles in the player's note names*). */
+function useWhatText(): (i: number) => string {
+  const names = useStore().state.prefs.noteNames;
+  return (i) => pathText('level.what' + (i + 1), names);
+}
 
 /** The screens' head: back to the Path (leaving, so Back does not open a finished screen again), title and eyebrow. */
 function Head({ title, sub }: { title: string; sub: string }): JSX.Element {
@@ -54,6 +58,7 @@ type RowState = 'next' | 'done' | 'before' | 'passed' | 'missed' | 'open' | 'not
 
 /** The checkpoints, one row each: its number, units and what it brings (intro) or how it went (Your level). */
 function CheckpointList({ rows }: { rows: Array<{ state: RowState; note?: string }> }): JSX.Element {
+  const whatText = useWhatText();
   return (
     <ol className="card fyl-list" aria-label={t('level.checkpoints')}>
       {rows.map(({ state, note }, i) => {
@@ -141,6 +146,7 @@ export function LevelIntro(): JSX.Element {
 
 /** The intro's list: what each checkpoint brings, with Next on the one the test starts at and Done on those behind. */
 function IntroList({ rows }: { rows: Array<{ state: RowState; note?: string }> }): JSX.Element {
+  const whatText = useWhatText();
   return (
     <ol className="card fyl-list" aria-label={t('level.checkpoints')}>
       {rows.map(({ state, note }, i) => (
@@ -175,6 +181,7 @@ function useSession(): LevelSession | null {
 /** A checkpoint passed, with more to come: both parts against their pass marks, what is skipped, and what comes next. */
 export function LevelCheckpoint(): JSX.Element | null {
   const { dispatch } = useStore();
+  const whatText = useWhatText();
   const start = useStartCheckpoint();
   const s = useSession();
   useDocTitle(t('app.docTitle', { page: t('level.docTitle') }));

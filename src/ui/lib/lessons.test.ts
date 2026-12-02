@@ -43,6 +43,15 @@ describe('path titles follow the player’s note names (DESIGN.md §8.2)', () =>
     }
   });
 
+  it('names the notes of the Find your level checkpoints the same way (§8.7)', () => {
+    const what = (names: 'letters' | 'solfege'): string[] => [1, 2, 3, 4, 5, 6].map((n) => pathText('level.what' + n, names).split(/ · |,/)[0]);
+    expect(what('letters')).toEqual(['G and E', 'F and A', 'C and D', 'B', 'Bass clef', 'Sharps and flats']);
+    expect(what('solfege')).toEqual(['Sol and mi', 'Fa and la', 'Do and re', 'Si', 'Bass clef', 'Sharps and flats']);
+    setLocale('nl');
+    expect(what('letters').slice(0, 4)).toEqual(['G en E', 'F en A', 'C en D', 'B']);
+    expect(what('solfege').slice(0, 4)).toEqual(['Sol en mi', 'Fa en la', 'Do en re', 'Si']);
+  });
+
   it('is translated: Dutch titles follow the setting too', () => {
     setLocale('nl');
     expect(unitTexts(1, 'letters')).toEqual(['G', 'G: de 2e lijn', 'Maak kennis met G', 'Schrijf G', 'G op de piano', 'Schrijf G, snel', 'Herhaling']);
