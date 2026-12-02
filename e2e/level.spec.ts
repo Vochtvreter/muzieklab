@@ -93,7 +93,7 @@ test.describe('Find your level', () => {
     await page.getByRole('button', { name: 'Stop here' }).click();
     await expect(page).toHaveURL(/#\/level\/done$/);
     await expect(page.getByText('Start at unit 5')).toBeVisible();
-    await expect(page.getByText('Fa: the bottom space · 20 lessons skipped')).toBeVisible();
+    await expect(page.getByText('F: the bottom space · 20 lessons skipped')).toBeVisible();
     await page.getByRole('button', { name: /5\.1/ }).click();
     await expect(page).toHaveURL(/#\/notes\/play$/);
     await page.goto('./#/path');
@@ -102,7 +102,7 @@ test.describe('Find your level', () => {
     const sol = page.locator('.units > li.unit').first();
     await expect(sol.locator('.unit-score')).toHaveText('Skipped');
     await expect(sol.locator('.unit-node')).toHaveClass(/unit-node--skipped/);
-    await expect(page.getByRole('button', { name: 'Play lesson 1.3 · Sol on the piano: skipped, no stars yet' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play lesson 1.3 · G on the piano: skipped, no stars yet' })).toBeVisible();
   });
 
   test('the card goes once the next lesson is past unit 20, and a played skipped unit shows its stars', async ({ page }) => {
