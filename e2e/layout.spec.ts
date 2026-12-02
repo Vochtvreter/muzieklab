@@ -1131,6 +1131,57 @@ for (const name of Object.keys(VIEWPORTS) as ViewportName[]) {
       await expectNoSideScroll(page);
     });
 
+    test('find your level: the Path’s card, the intro, a checkpoint’s notes, checkpoint passed, your level and the path after it', async ({ page }) => {
+      known(name, 'level');
+      await seed(page, { prefs: { seenHowTo: true, seenHold: true } });
+      await page.goto('./#/path');
+      const card = page.getByRole('link', { name: /Skip what you know/ });
+      await expectClickable(card);
+      await expectNoSideScroll(page);
+      await card.click();
+      const start = page.getByRole('button', { name: 'Start checkpoint 1' });
+      await expectClickable(start);
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+      // The notes part fits as a note lesson does, with Next note across the row (no Hint) and no Skip.
+      await start.click();
+      await expect(page.getByText('Checkpoint 1 of 6 · Read notes').first()).toBeVisible();
+      await expectClickable(page.locator('.name-btn').first(), inPlace);
+      await expectClickable(page.getByRole('button', { name: /^Next note/ }), inPlace);
+      if (portraitLayout) await expectFits(page);
+      await expectNoSideScroll(page);
+      // Checkpoint 2 passed (the test's taking and its placement, as the store keeps them): Stop here and Next checkpoint.
+      await page.evaluate(() => {
+        sessionStorage.setItem('muzieklab.level.v1', JSON.stringify({ from: 0, at: 1, notes: 92, rhythm: 88, passed: 1, missed: null }));
+        const p = JSON.parse(localStorage.getItem('muzieklab.progress.v1') ?? '{}');
+        localStorage.setItem('muzieklab.progress.v1', JSON.stringify({ ...p, placedUnit: 9 }));
+      });
+      await page.goto('./#/level/checkpoint');
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Checkpoint 2 passed' })).toBeVisible();
+      await expectClickable(page.getByRole('button', { name: 'Stop here' }));
+      await expectClickable(page.getByRole('button', { name: 'Next checkpoint' }));
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+      // Your level, checkpoint 3 missed on its notes.
+      await page.evaluate(() =>
+        sessionStorage.setItem('muzieklab.level.v1', JSON.stringify({ from: 0, at: 2, notes: 75, rhythm: null, passed: 1, missed: { part: 'notes', score: 75 } })));
+      await page.goto('./#/level/done');
+      await page.reload();
+      await expect(page.getByText('Start at unit 9')).toBeVisible();
+      await expect(page.getByText('Read notes 75% · needs 85%')).toBeVisible();
+      await expectClickable(page.getByRole('button', { name: /9\.1/ }));
+      await expectClickable(page.locator('.results-actions').getByRole('link', { name: 'Back to the path' }));
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+      // The Path after it: unit 9 current and Start, units 1–8 skipped.
+      await page.goto('./#/path');
+      await expectClickable(page.getByRole('button', { name: 'Start lesson 9.1' }));
+      await expect(page.locator('.unit-node--skipped')).toHaveCount(8);
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+    });
+
     test('path: all done, its button plays the last lesson again and says so, as Home does, in English and Dutch', async ({ page }) => {
       known(name, 'path-done');
       for (const [language, again, done] of [

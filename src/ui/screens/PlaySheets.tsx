@@ -253,10 +253,12 @@ interface PauseProps {
   interrupted?: boolean;
   desktop: boolean;
   lesson: boolean;
+  /** Find your level's rhythm part: Quit leaves the test, and there is no setup to change. */
+  test?: boolean;
   onResume(): void;
   onRestart(): void;
   onHelp(): void;
-  onSettings(): void;
+  onSettings?(): void;
   onQuit(): void;
 }
 
@@ -288,18 +290,20 @@ export function PauseContent(p: PauseProps): JSX.Element {
           {t('pause.howto')}
           {p.desktop && <kbd className="kbd menu-end">{t('pause.question')}</kbd>}
         </button>
-        <button type="button" className="menu-item" onClick={p.onSettings}>
-          <span className="menu-icon">
-            <Icon name="sliders" size={20} />
-          </span>
-          {t('pause.settings')}
-          <Icon name="chevronSmall" size={18} className="menu-end menu-chevron" />
-        </button>
+        {p.onSettings && (
+          <button type="button" className="menu-item" onClick={p.onSettings}>
+            <span className="menu-icon">
+              <Icon name="sliders" size={20} />
+            </span>
+            {t('pause.settings')}
+            <Icon name="chevronSmall" size={18} className="menu-end menu-chevron" />
+          </button>
+        )}
         <button type="button" className="menu-item" onClick={p.onQuit}>
           <span className="menu-icon">
             <Icon name="quit" size={20} />
           </span>
-          {t(p.lesson ? 'pause.quitLesson' : 'pause.quitPractice')}
+          {t(p.test ? 'pause.quitTest' : p.lesson ? 'pause.quitLesson' : 'pause.quitPractice')}
           <Icon name="chevronSmall" size={18} className="menu-end menu-chevron" />
         </button>
       </div>

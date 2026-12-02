@@ -25,6 +25,13 @@ export const KINDS: ChangeKind[] = ['new', 'better', 'fix'];
 
 export const RELEASES: Release[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-02',
+    title: 'changelog.v0_25_0.title',
+    changes: [{ kind: 'new', text: 'changelog.v0_25_0.level' }],
+    action: { to: '/level', label: 'changelog.v0_25_0.try' },
+  },
+  {
     version: '0.24.2',
     date: '2026-11-26',
     title: 'changelog.v0_24_2.title',
