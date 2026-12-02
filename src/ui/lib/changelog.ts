@@ -25,16 +25,23 @@ export const KINDS: ChangeKind[] = ['new', 'better', 'fix'];
 
 export const RELEASES: Release[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-02',
+    title: 'changelog.v0_26_0.title',
+    changes: [
+      { kind: 'new', text: 'changelog.v0_26_0.intro' },
+      { kind: 'better', text: 'changelog.v0_26_0.names' },
+      { kind: 'better', text: 'changelog.v0_26_0.short' },
+      { kind: 'better', text: 'changelog.v0_26_0.stars' },
+    ],
+    action: { to: '/path', label: 'changelog.v0_26_0.try' },
+  },
+  {
     version: '0.25.0',
     date: '2026-12-02',
     title: 'changelog.v0_25_0.title',
-    changes: [
-      { kind: 'new', text: 'changelog.v0_25_0.intro' },
-      { kind: 'better', text: 'changelog.v0_25_0.names' },
-      { kind: 'better', text: 'changelog.v0_25_0.short' },
-      { kind: 'better', text: 'changelog.v0_25_0.stars' },
-    ],
-    action: { to: '/path', label: 'changelog.v0_25_0.try' },
+    changes: [{ kind: 'new', text: 'changelog.v0_25_0.level' }],
+    action: { to: '/level', label: 'changelog.v0_25_0.try' },
   },
   {
     version: '0.24.2',

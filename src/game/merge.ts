@@ -267,6 +267,8 @@ export function mergeProgress(local: Progress, remote: Progress, base: Progress 
     stats: mergeStats(local.stats, remote.stats, base?.stats ?? null, has),
     achievements: earlierPerKey(local.achievements, remote.achievements),
     skills: earlierPerKey(local.skills, remote.skills),
+    // Find your level only moves forward, on either device.
+    ...(Math.max(local.placedUnit ?? 1, remote.placedUnit ?? 1) > 1 ? { placedUnit: Math.max(local.placedUnit ?? 1, remote.placedUnit ?? 1) } : {}),
   };
 }
 

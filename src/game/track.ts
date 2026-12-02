@@ -1,6 +1,7 @@
 /**
  * A learning path as data and rules (DESIGN.md §8.2): units of lessons that open one after another. Lesson 1.1 is
- * open; two stars on a lesson open the next; a unit opens with two stars on every lesson of the unit before it. Pure:
+ * open; two stars on a lesson open the next; a unit opens with two stars on every lesson of the unit before it; Find
+ * your level (§8.7) can open the first units of the Learning path without stars (`progress.placedUnit`). Pure:
  * the units are in path.ts (rhythm) and notesPath.ts (First notes, Read notes, Keys), and tracks.ts puts them together
  * into the one Learning path.
  */
@@ -47,6 +48,16 @@ const keyIn = (track: Track, lesson: TrackLesson): string => lesson.key ?? (trac
 /** The best stars on a lesson of a path so far (0 when never played). */
 export const starsOf = (progress: Progress, track: Track, lesson: TrackLesson): number => progress.lessons[keyIn(track, lesson)]?.stars ?? 0;
 
+/**
+ * A unit of the Learning path that Find your level skipped (DESIGN.md §8.7): below `progress.placedUnit`. Its lessons
+ * count as passed without stars. Only the Learning path is placed.
+ */
+export const placedIn = (progress: Progress, track: Track, unitId: number): boolean => track.id === 'path' && unitId < (progress.placedUnit ?? 1);
+
+/** A lesson counts as passed: two stars on it, or its unit skipped by Find your level. */
+const passedIn = (progress: Progress, track: Track, unit: TrackUnit, lesson: TrackLesson): boolean =>
+  starsOf(progress, track, lesson) >= UNLOCK_STARS || placedIn(progress, track, unit.id);
+
 /** Every lesson of a path in order, with its unit and its place in the unit. */
 export function trackLessons<L extends TrackLesson>(track: Track<L>): Array<{ unit: TrackUnit<L>; lesson: L; index: number }> {
   return track.units.flatMap((unit) => unit.lessons.map((lesson, index) => ({ unit, lesson, index })));
@@ -61,7 +72,8 @@ export const starsIn = (progress: Progress, track: TrackId, lessonId: string): n
 
 /**
  * Lesson 1.1 is open; any other lesson opens with 2 stars on the one before it, a unit's first with 2 on every lesson
- * of the unit before. A lesson with stars stays open (played before the paths became one, 0.11.0).
+ * of the unit before. A lesson with stars stays open (played before the paths became one, 0.11.0), and so does every
+ * lesson of a unit Find your level skipped; a skipped lesson counts as one with 2 stars.
  */
 export function lessonOpen(progress: Progress, track: Track, lessonId: string): boolean {
   const all = trackLessons(track);
@@ -69,14 +81,15 @@ export function lessonOpen(progress: Progress, track: Track, lessonId: string): 
   if (pos < 0) return false;
   if (pos === 0) return true;
   const { unit, index, lesson } = all[pos];
-  if (starsOf(progress, track, lesson) > 0) return true;
-  if (index > 0) return starsOf(progress, track, unit.lessons[index - 1]) >= UNLOCK_STARS;
-  return all[pos - 1].unit.lessons.every((l) => starsOf(progress, track, l) >= UNLOCK_STARS);
+  if (starsOf(progress, track, lesson) > 0 || placedIn(progress, track, unit.id)) return true;
+  if (index > 0) return passedIn(progress, track, unit, unit.lessons[index - 1]);
+  const prev = all[pos - 1].unit;
+  return prev.lessons.every((l) => passedIn(progress, track, prev, l));
 }
 
-/** The lesson to continue with: the first one, in path order, without 2 stars. Null when the path is done. */
+/** The lesson to continue with: the first one, in path order, not passed (2 stars, or skipped). Null when the path is done. */
 export function nextIn<L extends TrackLesson>(progress: Progress, track: Track<L>): L | null {
-  return trackLessons(track).find((x) => starsOf(progress, track, x.lesson) < UNLOCK_STARS)?.lesson ?? null;
+  return trackLessons(track).find((x) => !passedIn(progress, track, x.unit, x.lesson))?.lesson ?? null;
 }
 
 /** Stars earned in a unit (at most 3 a lesson: the hidden 4th star and the diamond count as three). */
@@ -121,11 +134,13 @@ export function outcomeIn<L extends TrackLesson>(after: Progress, track: Track<L
   const pos = all.findIndex((x) => x.lesson.id === lessonId);
   if (pos < 0) return null;
   const following = all[pos + 1]?.lesson ?? null;
-  const starsNow = starsOf(after, track, all[pos].lesson);
+  // A lesson Find your level skipped was passed already, whatever this run scored.
+  const placed = placedIn(after, track, all[pos].unit.id);
+  const passedNow = starsOf(after, track, all[pos].lesson) >= UNLOCK_STARS || placed;
   const cont = nextIn(after, track);
-  const continueId = starsNow >= UNLOCK_STARS && cont && cont.id !== lessonId ? cont.id : null;
-  if (starsNow < UNLOCK_STARS) return { kind: 'needStars', next: following, continueId: null };
-  if (starsBefore >= UNLOCK_STARS) return { kind: 'passed', next: cont, continueId };
+  const continueId = passedNow && cont && cont.id !== lessonId ? cont.id : null;
+  if (!passedNow) return { kind: 'needStars', next: following, continueId: null };
+  if (starsBefore >= UNLOCK_STARS || placed) return { kind: 'passed', next: cont, continueId };
   if (!cont) return { kind: 'pathDone', next: null, continueId: null };
   return { kind: 'unlocked', next: cont, continueId };
 }

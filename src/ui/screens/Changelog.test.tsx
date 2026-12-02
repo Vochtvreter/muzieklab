@@ -33,10 +33,10 @@ describe("What's new", () => {
     expect(screen.getByRole('heading', { level: 2, name: 'A gentler first lesson' })).toBeTruthy();
     expect(within(screen.getByRole('article')).getByText('Dec 2 · 1 new · 3 better')).toBeTruthy();
     expect(within(screen.getByRole('article')).getByRole('link', { name: 'Open the path' }).getAttribute('href')).toBe('#/path');
-    // The release before it (every exercise on your instrument) is open, and keeps its own Try link.
+    // The release before it (Find your level) is open, and keeps its own Try link.
     expect(release(RELEASES[1].version).getAttribute('aria-expanded')).toBe('true');
     const before = document.getElementById(release(RELEASES[1].version).getAttribute('aria-controls')!)!;
-    expect(within(before).getByRole('link', { name: 'Open Settings' }).getAttribute('href')).toBe('#/settings');
+    expect(within(before).getByRole('link', { name: 'Open Find your level' }).getAttribute('href')).toBe('#/level');
     // Accounts (0.12.0) are by invitation: the release promises no sign-up.
     fireEvent.click(release('0.12.0'));
     expect(screen.getByText(/^Accounts, by invitation only: with an invitation you sign in from Settings/)).toBeTruthy();

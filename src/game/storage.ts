@@ -153,6 +153,11 @@ export interface Progress {
   achievements: Partial<Record<AchievementId, string>>;
   /** Skill levels passed: "skill:level" (level 1–10) → the day it was passed. A passed level stays passed. */
   skills: Record<string, string>;
+  /**
+   * Find your level (DESIGN.md §8.7): the first unit of the Learning path it did not skip. The units below it count as
+   * passed, without stars (game/track.ts placedIn). Missing (1) until a checkpoint is passed; it only goes up.
+   */
+  placedUnit?: number;
 }
 
 /** Versioned keys: a future format gets a new key (and may migrate from the old one). */
@@ -229,7 +234,8 @@ export function isEmptyProgress(p: Progress): boolean {
     Object.keys(p.stats.echo).length === 0 &&
     Object.keys(p.stats.seen).length === 0 &&
     Object.keys(p.achievements).length === 0 &&
-    Object.keys(p.skills).length === 0
+    Object.keys(p.skills).length === 0 &&
+    (p.placedUnit ?? 1) <= 1
   );
 }
 
@@ -386,8 +392,18 @@ export function sanitizeProgress(raw: unknown): Progress {
     stats: sanitizeStats(raw.stats),
     achievements: datesOf(raw.achievements, (id) => (ACHIEVEMENT_IDS as readonly string[]).includes(id)),
     skills: datesOf(raw.skills, (id) => SKILL_LEVEL_KEY.test(id)),
+    ...placedOf(raw.placedUnit),
   };
 }
+
+/** Find your level's placement: a whole unit number above 1 (at most one past the last unit), else none. */
+function placedOf(v: unknown): { placedUnit?: number } {
+  const n = int(v, 1, MAX_PLACED_UNIT);
+  return n !== null && n > 1 ? { placedUnit: n } : {};
+}
+
+/** The highest placement: past the last of the Learning path's 26 units (every unit skipped). */
+export const MAX_PLACED_UNIT = 27;
 
 /** "treble:3": a skill and one of its levels, 1–10. */
 const SKILL_LEVEL_KEY = /^(rhythm|ear|treble|bass|scales|theory):([1-9]|10)$/;

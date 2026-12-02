@@ -6,8 +6,9 @@
  * desktop; the current unit is open. Locked units show a lock and their title; what opens them is said once, under the
  * first. Desktop: the header and a summary card beside the units.
  */
-import { useEffect, useRef, useState } from 'react';
-import { lessonOpen, starsOf, trackLessons, unitStatesIn, unitStarsIn, type Track, type UnitState } from '../../game/track';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { offerLevel } from '../../game/level';
+import { lessonOpen, placedIn, starsOf, trackLessons, unitStatesIn, unitStarsIn, type Track, type UnitState } from '../../game/track';
 import { allStars, LEARNING_PATH, pathNext, type PathLesson, type PathUnit } from '../../game/tracks';
 import type { Progress } from '../../game/storage';
 import { SHOWN_STARS } from '../../core/api';
@@ -59,7 +60,10 @@ export function PathScreen(): JSX.Element {
       </span>
     </div>
   );
-  const units = <Units view={v} progress={p} tiles={bp !== 'phone'} onPlay={(id) => play(id)} />;
+  // Find your level (§8.7) while a checkpoint other than the last is ahead: in the units' list on phone and tablet, so
+  // it scrolls away with them; under the summary card on desktop.
+  const card = offerLevel(p) && <LevelCard />;
+  const units = <Units view={v} progress={p} tiles={bp !== 'phone'} onPlay={(id) => play(id)} card={bp === 'desktop' ? null : card} />;
   // Once the path is done it plays the last lesson again, and says so, as Home's Play again does.
   const action = v.start && (
     <button type="button" className="btn btn--accent path-start" onClick={() => play(v.start!.id)}>
@@ -74,6 +78,7 @@ export function PathScreen(): JSX.Element {
           <div className="path-side">
             {head}
             <PathCard view={v} />
+            {card}
           </div>
           <section className="path-main" aria-labelledby="track-title">
             <div className="path-main-head">
@@ -130,6 +135,25 @@ function PathCard({ view: v }: { view: PathView }): JSX.Element {
   );
 }
 
+/** Find your level's card: a link to its intro. */
+function LevelCard(): JSX.Element {
+  return (
+    <Link to="/level" className="fyl-card">
+      <span aria-hidden="true" className="fyl-card-icon">
+        <Icon name="stairs" size={22} />
+      </span>
+      <span className="fyl-card-text">
+        <b>{t('level.cardTitle')}</b>
+        <span className="fyl-card-meta">{t('level.cardText')}</span>
+        <span className="fyl-card-action">
+          {t('level.cardAction')}
+          <Icon name="chevronSmall" size={15} strokeWidth={2.4} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 /** Where the path stands ("Unit 5 of 26 · 40 / 390 ★") and the Learn link. */
 function PathInfo({ view: v }: { view: PathView }): JSX.Element {
   const n = { unit: v.unit.id, total: v.track.units.length, stars: v.stars.earned, max: v.stars.max };
@@ -146,7 +170,7 @@ function PathInfo({ view: v }: { view: PathView }): JSX.Element {
   );
 }
 
-function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progress: Progress; tiles: boolean; onPlay(id: string): void }): JSX.Element {
+function Units({ view: v, progress: p, tiles, onPlay, card }: { view: PathView; progress: Progress; tiles: boolean; onPlay(id: string): void; card: ReactNode }): JSX.Element {
   const { track, states } = v;
   // The First notes units name their note as the player does: "G" or "sol" in the badge and the titles.
   const names = useStore().state.prefs.noteNames;
@@ -158,9 +182,14 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
   // when a phone turns on its side and the list becomes tiles: the shell keeps the page, and with it the old scroll.
   useEffect(() => {
     const box = list.current;
-    const el = box?.querySelector('.unit--current');
+    const unit = box?.querySelector('.unit--current');
     const scroller = box && box.scrollHeight > box.clientHeight ? box : box?.closest<HTMLElement>('.page');
-    if (!el || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+    if (!unit || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+    // Find your level's card first in the list stays in view when the current unit's head is in view under it (a new
+    // player's unit 1): the list starts at the card then.
+    const card = box?.querySelector('.fyl-card-item');
+    const fits = card && unit.getBoundingClientRect().top + 60 - card.getBoundingClientRect().top <= scroller.clientHeight;
+    const el = fits ? card : unit;
     scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
   }, [tiles]);
   // What opens the locked units is said once, under the first of them; the others show a lock and their title.
@@ -168,8 +197,11 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
 
   return (
     <ol ref={list} className="units m-scroll" aria-label={t('path.units')}>
+      {card && <li className="fyl-card-item">{card}</li>}
       {track.units.map((u, i) => {
         const st = states[i];
+        // Skipped by Find your level and not played since: a dashed done node and "Skipped" for its stars.
+        const skipped = placedIn(p, track, u.id) && unitStarsIn(p, track, u.id) === 0;
         const isOpen = st !== 'locked' && openUnit === u.id;
         // "3/4", "1♯", "Mix" in the display face; two signs ("♯♭", "𝄞𝄢") a size smaller. A word is a message key.
         const glyph = pathText(u.glyph, names);
@@ -181,7 +213,7 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
         return (
           <li key={u.id} className={'unit unit--' + st}>
             <div className="unit-rail">
-              <div aria-hidden="true" className={'unit-node unit-node--' + st + (isText ? ' unit-node--text' : isPair ? ' unit-node--pair' : '')}>
+              <div aria-hidden="true" className={'unit-node unit-node--' + st + (skipped ? ' unit-node--skipped' : '') + (isText ? ' unit-node--text' : isPair ? ' unit-node--pair' : '')}>
                 {glyph}
               </div>
               <div className={'unit-spine' + (i === track.units.length - 1 ? ' is-last' : st === 'done' ? ' is-done' : '')} />
@@ -196,10 +228,10 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
               ) : (
                 <button type="button" className="unit-head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpenUnit(isOpen ? null : u.id)}>
                   <span className="unit-title">{title}</span>
-                  <span className="unit-score" aria-hidden="true">
-                    {t('path.unitScore', score)}
+                  <span className={'unit-score' + (skipped ? ' unit-score--skipped' : '')} aria-hidden="true">
+                    {skipped ? t('level.skippedUnit') : t('path.unitScore', score)}
                   </span>
-                  <span className="sr-only">{t('path.unitScoreLabel', score)}</span>
+                  <span className="sr-only">{t(skipped ? 'level.skippedUnitLabel' : 'path.unitScoreLabel', score)}</span>
                   <Icon name="chevronSmall" size={18} strokeWidth={2.2} className="unit-chevron" />
                 </button>
               )}
@@ -207,7 +239,7 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
                 <div className="unit-stars">
                   {u.lessons.map((l) => {
                     const n = starsOf(p, track, l);
-                    const label = t('path.playLesson', { id: l.id, title: pathText(l.title, names), stars: starsLabel(n) });
+                    const label = lessonLabel(l.id, pathText(l.title, names), n, placedIn(p, track, u.id));
                     // Open lessons can be played again, e.g. to turn two stars into three.
                     return lessonOpen(p, track, l.id) ? (
                       <button key={l.id} type="button" className={'lesson-stars' + (n ? ' has-stars' : '')} title={label} aria-label={label}
@@ -266,7 +298,7 @@ function Lessons({ unit, view: v, progress: p, tiles, onPlay }: {
         return (
           <li key={l.id}>
             {open ? (
-              <button type="button" className={'lesson-item is-' + st} aria-label={t('path.playLesson', { id: l.id, title, stars: starsLabel(n) })}
+              <button type="button" className={'lesson-item is-' + st} aria-label={lessonLabel(l.id, title, n, placedIn(p, v.track, unit.id))}
                 aria-current={st === 'current' ? 'step' : undefined} onClick={() => onPlay(l.id)}>
                 {body}
               </button>
@@ -280,4 +312,9 @@ function Lessons({ unit, view: v, progress: p, tiles, onPlay }: {
       })}
     </ol>
   );
+}
+
+/** An open lesson's name for a screen reader: its stars, or for one Find your level skipped and not played yet, that. */
+function lessonLabel(id: string, title: string, stars: number, placed: boolean): string {
+  return placed && stars === 0 ? t('level.skippedLesson', { id, title }) : t('path.playLesson', { id, title, stars: starsLabel(stars) });
 }

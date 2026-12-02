@@ -35,6 +35,7 @@ import { SkillDetail } from './ui/screens/progress/SkillDetail';
 import { Skills } from './ui/screens/progress/Skills';
 import { Play } from './ui/screens/Play';
 import { Results } from './ui/screens/Results';
+import { LevelCheckpoint, LevelDone, LevelIntro } from './ui/screens/level/Level';
 import { ListenResults } from './ui/screens/ListenResults';
 import { ScalesDone } from './ui/screens/scales/ScalesDone';
 import { ScalesHub } from './ui/screens/scales/ScalesHub';
@@ -152,6 +153,12 @@ function Route(): JSX.Element {
   switch (route) {
     case '/path':
       return <PathScreen />;
+    case '/level':
+      return <LevelIntro />;
+    case '/level/checkpoint':
+      return <LevelCheckpoint />;
+    case '/level/done':
+      return <LevelDone />;
     case '/setup':
       return <Setup />;
     case '/play':

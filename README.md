@@ -26,7 +26,7 @@ slowest notes, and stars per scale; skill levels (six skills of ten levels each)
 sheet that shows what the run unlocked. 0.20.0 adds Listen and write (dictation), a third practice mode: hear a rhythm, or with *Write · Melody* a
 melody on the piano from the notes you pick (such as low do, mi, sol and la), write it down value by value, and check it
 beat by beat. 0.21.0 lets Listen write the rhythm, the melody (notes alone) or both, and adds *Mix 8ths &
-16ths*: off, a beat is two eighths or four sixteenths, never mixed. 0.25.0 follows a second UX test: a lesson that meets
+16ths*: off, a beat is two eighths or four sixteenths, never mixed. 0.26.0 follows a second UX test: a lesson that meets
 a new note shows and explains it before the first question, and a hint there is free; the first-notes lessons are
 named as the player names notes (*Meet G* or *Meet sol*); unit 1 is shorter; and Round done in Read notes says what the
 next star needs. On phone, tablet and desktop, in light and dark. In English

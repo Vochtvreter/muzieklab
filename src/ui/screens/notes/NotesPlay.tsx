@@ -60,7 +60,9 @@ import {
 } from '../../lib/noteText';
 import { useFocusHandOff } from '../../lib/screenFocus';
 import { guardFollowUpTap } from '../../lib/tapGuard';
+import { CHECKPOINTS } from '../../../game/level';
 import { leave, Link, navigate, openedFrom } from '../../router';
+import { useAfterPart, useOpenRhythmPart } from '../level/flow';
 import { todayIso, useStore, type NoteRun } from '../../store';
 import { NoteIntroContent } from './NoteIntro';
 
@@ -176,10 +178,17 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   const { back, carry } = useLearnReturn();
   // Go to Round done once the store holds this round's result. Navigating in finish() itself raced the store when a
   // right last answer finished the round from a timer: the summary rendered before the result and sent the player
-  // back to the setup.
+  // back to the setup. Find your level's part goes on with the test instead (once: the rhythm part's start changes the
+  // store again before this screen is gone).
+  const afterPart = useAfterPart();
+  useOpenRhythmPart();
+  const went = useRef(false);
   useEffect(() => {
-    if (state.noteLast?.run === run) navigate('/notes/done', { replace: true, query: carry });
-  }, [state.noteLast, run, carry]);
+    if (state.noteLast?.run !== run || went.current) return;
+    went.current = true;
+    if (run.level !== undefined) afterPart(state.level);
+    else navigate('/notes/done', { replace: true, query: carry });
+  }, [state.noteLast, state.level, run, carry, afterPart]);
 
   const next = useCallback(() => {
     if (!done) return;
@@ -262,9 +271,12 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
 
   // Quit goes back where the round started: the Path for a lesson, the Read notes setup it was started from (also one
   // opened from Learn, ?from=8), else the Learn section, or the setup.
-  const fromSetup = !run.lesson && openedFrom('/notes', carry);
-  const home = run.lesson ? '/path' : fromSetup ? '/notes' : (back?.to ?? '/notes');
-  const homeQuery = run.lesson ? undefined : fromSetup ? carry : back?.query;
+  const onPath = !!run.lesson || run.level !== undefined;
+  const fromSetup = !onPath && openedFrom('/notes', carry);
+  const home = onPath ? '/path' : fromSetup ? '/notes' : (back?.to ?? '/notes');
+  const homeQuery = onPath ? undefined : fromSetup ? carry : back?.query;
+  // Find your level: no Hint and no Skip to summary (§8.7).
+  const test = run.level !== undefined;
   const quit = (): void => leave(home, homeQuery);
   const skip = (): void => finish(answers.slice(0, done ? i + 1 : i));
 
@@ -375,7 +387,9 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   const avg = answeredCount ? answers.reduce((s, a) => s + a.ms, 0) / answeredCount / 1000 : null;
   const keyHasSigns = keySigns(note.key).length > 0;
   // A path lesson says which one ("Lesson 4.3 · Treble clef · C major"); free practice names the clef and key.
-  const where = run.lesson
+  const where = test
+    ? t('level.playEyebrow', { n: (run.level ?? 0) + 1, total: CHECKPOINTS.length, part: t('level.partNotes') })
+    : run.lesson
     ? t('notes.play.eyebrowLesson', { id: pathLessonOf(run.lesson.track, run.lesson.id)?.id ?? run.lesson.id, clef: t('notes.clefLong.' + note.clef), key: majorName(note.key) })
     : t('notes.play.eyebrow', { clef: t('notes.clefLong.' + note.clef), key: majorName(note.key) });
 
@@ -542,16 +556,18 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
     </div>
   );
   const actions = (
-    <div className="nactions">
-      <button type="button" className="btn btn--outline" disabled={done || hinted}
-        onClick={() => {
-          holdFocus();
-          setHinted(true);
-          // A free hint costs no time either: the note's clock starts again as the hint opens.
-          if (freeHints) shownAt.current = performance.now();
-        }}>
-        {t('notes.play.hint')}
-      </button>
+    <div className={'nactions' + (test ? ' nactions--one' : '')}>
+      {!test && (
+        <button type="button" className="btn btn--outline" disabled={done || hinted}
+          onClick={() => {
+            holdFocus();
+            setHinted(true);
+            // A free hint costs no time either: the note's clock starts again as the hint opens.
+            if (freeHints) shownAt.current = performance.now();
+          }}>
+          {t('notes.play.hint')}
+        </button>
+      )}
       {writing ? (
         // Writing: Check takes the note where it sits; then it is Next note as after any answer, in its place, so a
         // double tap's second tap (a double click's second click) must not press it and skip the why of a wrong note.
@@ -604,7 +620,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
 
   // Tablet and desktop: the exercise header. Esc quits on desktop (as before, also on a touch screen at desktop width).
   const header = (
-    <ExerciseHeader tablet={tablet} eyebrow={run.lesson ? where : t('notes.play.eyebrowLong', { clef: t('notes.clefLower.' + note.clef), key: majorName(note.key) })}
+    <ExerciseHeader tablet={tablet} eyebrow={run.lesson || test ? where : t('notes.play.eyebrowLong', { clef: t('notes.clefLower.' + note.clef), key: majorName(note.key) })}
       line={t('notes.play.noteOf', { n: i + 1, total })}
       progress={{ label: t('notes.play.progress'), value: answeredCount / total, max: total, now: answeredCount }}>
       <Link to={home} query={homeQuery} className="text-link-btn" aria-keyshortcuts={desktop ? 'Escape' : undefined} onClick={quitLink}>
@@ -630,7 +646,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
       </div>
     </div>
   );
-  const skipLink = (
+  const skipLink = !test && (
     <button type="button" className="skip-link nplay-skip" onClick={skip}>
       {t('notes.play.skip')}
     </button>
@@ -710,9 +726,11 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
                 <span className="label">{t('notes.play.needsTitle')}</span>
                 <span className="nstat-text">{needsText.length ? t('notes.play.needsList', { list: needsText.join('; ') }) : t('notes.play.needsNone')}</span>
               </div>
-              <button type="button" className="skip-link nstat-skip" onClick={skip}>
-                {t('notes.play.skip')}
-              </button>
+              {!test && (
+                <button type="button" className="skip-link nstat-skip" onClick={skip}>
+                  {t('notes.play.skip')}
+                </button>
+              )}
             </aside>
           </div>
         </main>
