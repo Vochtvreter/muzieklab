@@ -1182,8 +1182,8 @@ Keep rounds short; *Next* is one tap; the next exercise is pre-generated during 
 ### 8.2 Learning Path (default curriculum)
 
 Each unit has ~5 lessons (settings presets) and a "boss" exercise (more bars, faster).
-Two stars on a lesson unlocks the next. *Find your level* (§8.7, planned) can open the first units of the path
-without their stars.
+Two stars on a lesson unlocks the next. *Find your level* (§8.7, since 0.25.0) can open the first units of the
+path without their stars.
 
 | Unit | Content |
 |---|---|
@@ -1580,9 +1580,9 @@ A level's name or a check that writes a sign (*A and E♭ major*, *E♭ major at
 (*A and E flat major*, Dutch *A en es majeur*; `skills.levelSpoken`), here and in the list's rows, as the Scales hub
 says its keys (§3.7).
 
-### 8.7 Find your level — *placement test* (planned)
+### 8.7 Find your level — *placement test*
 
-Not built. Boards: MVP canvas, *Find your level · Planned*. A player who already reads music should not have to earn
+Since 0.25.0 (`game/level.ts`, `ui/screens/level/`). Boards: MVP canvas, *Find your level · Built*. A player who already reads music should not have to earn
 two stars on 130 lessons before reaching what they don't know. *Find your level* is a short test that climbs the
 Learning path (§8.2) in checkpoints and opens every unit below the first checkpoint the player does not pass. It is
 called *Find your level*, not a test, so it is not mixed up with *Test yourself* (§3.6, flash cards).
@@ -1614,30 +1614,37 @@ shows *Skipped* (on the Path: hollow stars and a dashed done node) until it is p
 usual, and a score under two stars does not close anything. The test's rounds count as practice where every round
 does (minutes, the skill map, the Notes view), but give no XP.
 
-- Kept as one number, `progress.placedUnit`: the first path unit not skipped (9 after checkpoints 1 and 2). A lesson
-  is passed when it has two stars or its unit is below `placedUnit` (`track.ts` takes it as an extra rule; the
-  Learning path is the only path that sets it). Sync keeps the higher value (`merge.ts`).
+- Kept as one number, `progress.placedUnit`: the first path unit not skipped (9 after checkpoints 1 and 2), left out
+  while it is 1. A lesson is passed when it has two stars or its unit is below `placedUnit` (`track.ts` placedIn; the
+  Learning path is the only path that sets it). Sync keeps the higher value (`merge.ts`). A passed checkpoint sets it
+  at once, so quitting the test after it keeps it. The test's own taking (where it started, the checkpoint being
+  played, its scores) is kept for the tab only (sessionStorage), so a reload goes on with it.
+- A notes part under its pass mark ends the test there: its checkpoint's rhythm part is not played.
 - It only moves forward: the test starts at the first checkpoint past where the player is (a player in unit 6
   starts at checkpoint 2), and a failed checkpoint never takes back what lessons or an earlier test opened.
 - It can be taken again any time; checkpoints already behind the player are shown as done.
 
 **Screens** (exercise screens: no tab bar or header, the 640 px column on tablet and desktop):
 - **Path:** a *Find your level* card while a checkpoint other than the last is ahead of the player (their next lesson
-  is in units 1–20): first in the unit list on phone and tablet (it scrolls with the units), under the *Notes and
-  rhythm* card on desktop. *Skip what you know* · *Pass a checkpoint to skip its units.* · *Find your level*.
+  is in units 1–20): first in the unit list on phone and tablet (it scrolls with the units, and the list opens on it
+  when the current unit's head is in view under it), under the *Notes and rhythm* card on desktop. *Skip what you know* · *Pass a checkpoint to skip its units.* · *Find your level*.
 - **Intro:** the six checkpoints with their units and what they bring (*Next*, or *Done* for one behind the player),
   *About a minute each · Stop after any checkpoint · Your stars stay*, the line on skipped lessons, and *Start
   checkpoint N*. Back goes to the Path.
-- **A checkpoint:** the round's own screen (Read notes, then Play) with the test's head instead of the lesson's:
-  *Checkpoint 2 of 6 · Units 5–8* and the two parts (*Read notes*, *Tap a rhythm*), the current one marked. Quit goes
-  back to the Path and keeps what passed checkpoints gave.
+- **A checkpoint:** the round's own screen (Read notes, then Play) with the test's line where the lesson's is:
+  *Checkpoint 2 of 6 · Read notes*, then *· Tap a rhythm* (the boards draw the two parts as pills under the line; the
+  app names the part in the line, so a short phone keeps its height for the answers). Read notes has no Hint (Next note
+  takes the row) and no *Skip to summary*; Play has no *Skip to results* and its Pause sheet no Practice settings, and
+  says *Quit the test*. The rhythm part waits on Ready · Start. Quit goes back to the Path and keeps what passed
+  checkpoints gave.
 - **Checkpoint passed:** both parts with their score and pass mark, *Units 5–8 skipped*, what the next checkpoint
   brings, and *Stop here* / *Next checkpoint*.
 - **Your level:** *Start at unit 9 · Do: the 3rd space*, the checkpoints (passed, not passed with the part that missed
   and its score, not taken), *Units 1–8 count as passed …*, and *Back to the path* / *Start lesson 9.1*. With
   checkpoint 1 not passed: *Start at unit 1*, nothing skipped, *Start lesson 1.1*.
-- **Path after the test:** skipped units have a dashed done node and *Skipped* where their stars would be; a closed
-  skipped unit shows hollow stars, each still a link to its lesson.
+- **Path after the test:** skipped units have a dashed done node and *Skipped* where their stars would be (until a
+  lesson of the unit has stars); a closed skipped unit shows hollow stars, each still a link to its lesson, which a
+  screen reader hears as *Play lesson 1.3 · Sol on the piano: skipped, no stars yet*.
 
 Open: whether Home's Continue card offers *Find your level* to a new player too (no board yet).
 
@@ -1667,8 +1674,8 @@ its status, as the canvas's *Start here* page explains:
 - **Idea:** explored, not planned.
 
 The pages are Start here, Foundations, Home & shell · Built, Rhythm practice · Built, Read notes · Built, Learn · Built,
-Path · Built, Settings · Built, Accounts & admin · Built, Progress & rewards · Built, Scales · Built, Test yourself ·
-Planned, Find your level · Planned, Listen & write · Next, Sheet reader · Idea and Sing & play · Idea. Every feature page has:
+Path · Built, Settings · Built, Accounts & admin · Built, Progress & rewards · Built, Scales · Built, Find your level ·
+Built, Test yourself · Planned, Listen & write · Next, Sheet reader · Idea and Sing & play · Idea. Every feature page has:
 - a spec note at the top: what the page covers, its section in this document, and open conflicts;
 - one row of six boards per screen: phone 390, tablet 834 and desktop 1280 in light, then the same three in dark;
 - the sections Built, Planned and To resolve. To resolve holds boards from the App design canvas that differ from the
@@ -2140,7 +2147,7 @@ This holds on Results and on the live staff in Play. The Read notes staff is unc
 | **Dictation** | Play/replay button with plays left; staff showing what you've entered; bar fill meter; note palette; *Check*. |
 | **Results** | Stars, accuracy, timing strip, tips (with Calibrate when it may be the device), Retry / Next, or Try again under 2 stars (§6.4). |
 | **Path** | One Learning path (since 0.11.0; before, three paths behind a switcher): note units and rhythm units taking turns, as a vertical path whose units open to show their lessons by name, with stars and locks (§8.2). |
-| **Find your level** | Planned (§8.7): a placement test in six checkpoints that opens the units below the first one not passed, without their stars. |
+| **Find your level** | Since 0.25.0 (§8.7): a placement test in six checkpoints that opens the units below the first one not passed, without their stars. |
 | **Progress** | Since 0.19.0 (§8.5): a Rhythm · Notes · Scales switch; the level, the streak calendar, accuracy and timing over 14 days, minutes this week, the skill map with *Practice weak spots*, achievements; accuracy per clef, the slowest notes and the last key; the scale stars; Skill levels (§8.6). |
 | **Learn** | Topic list with read status and search; topic pages (mobile) and a full theory reference (desktop). |
 | **Settings** | Account first, once the API answers (since 0.12.0; §9.2), language (English and Nederlands since 0.4; follows the device's language until one is picked; a segmented control for up to three languages, a drop-down list beyond that), sounds & volumes (one *Metronome* row, for its volume and on/off) and the instrument notes are played on (piano, violin or flute, since 0.23.0), calibration, timing leniency (in words, no milliseconds), input (tap & hold or tap only), notation style (common/strict), theme, beat counter style (digital: beat numbers light up; analog: a pyramid metronome whose pendulum reaches a side on every beat, stepping instead of swinging with reduced motion). |

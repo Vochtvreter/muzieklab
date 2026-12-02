@@ -42,6 +42,7 @@ import { awardAchievements, roundAchievements } from '../game/achievements';
 import { dailyTier } from '../game/daily';
 import { mergePrefs, mergeSynced, sameValue, type Synced } from '../game/merge';
 import { introId, lessonIntros, SHOW_IDS, showScore } from '../game/intro';
+import { CHECKPOINTS, sanitizeSession, scorePart, type LevelSession } from '../game/level';
 import { isNoteTrack, noteLessonSettings, type NoteTrackId } from '../game/notesPath';
 import { ALL_LESSONS, findLesson, lessonSettings, recordLessonResult } from '../game/path';
 import { passSkills } from '../game/skills';
@@ -89,6 +90,8 @@ export interface Run {
   shows?: string[];
   /** The player's Bars where the run plays more (a tie needs 2 bars, makeRunShowing): the setup keeps it (runSetup). */
   setupBars?: number;
+  /** Find your level (§8.7): the checkpoint (0-based) whose rhythm part this run is. Not a lesson: no stars, no XP. */
+  level?: number;
 }
 
 /** The current run, per tab (sessionStorage), so a reload on Play rebuilds the same exercise. */
@@ -102,12 +105,13 @@ interface StoredRun {
   /** Run.shows and Run.setupBars, so Retry and Next after a reload keep them too. */
   shows?: string[];
   setupBars?: number;
+  level?: number;
 }
 
 function saveRun(run: Run | null): void {
   try {
     if (!run) sessionStorage.removeItem(RUN_KEY);
-    else sessionStorage.setItem(RUN_KEY, JSON.stringify({ settings: run.exercise.settings, seed: run.exercise.seed, lessonId: run.lessonId, daily: run.daily, shows: run.shows, setupBars: run.setupBars } satisfies StoredRun));
+    else sessionStorage.setItem(RUN_KEY, JSON.stringify({ settings: run.exercise.settings, seed: run.exercise.seed, lessonId: run.lessonId, daily: run.daily, shows: run.shows, setupBars: run.setupBars, level: run.level } satisfies StoredRun));
   } catch {
     /* storage blocked: a reload goes back to Setup, as before */
   }
@@ -129,7 +133,8 @@ export function restoreRun(): Run | null {
     if (!run) return null;
     const { setupBars } = v;
     const fewer = typeof setupBars === 'number' && Number.isInteger(setupBars) && setupBars >= 1 && setupBars < run.exercise.settings.bars;
-    return { ...run, needsGesture: true, ...(shows.length ? { shows } : {}), ...(fewer ? { setupBars } : {}) };
+    const level = isCheckpoint(v.level) ? { level: v.level } : {};
+    return { ...run, needsGesture: true, ...(shows.length ? { shows } : {}), ...(fewer ? { setupBars } : {}), ...level };
   } catch {
     return null;
   }
@@ -151,6 +156,8 @@ export interface NoteRun {
   lesson: NoteLessonRef | null;
   /** No tap led here (restored after a reload): a first note to hear waits for one (Hear it) before it sounds. */
   needsGesture?: boolean;
+  /** Find your level (§8.7): the checkpoint (0-based) whose Read notes part this round is. Not a lesson: no XP. */
+  level?: number;
 }
 
 /** The current Read notes round, per tab, so a reload on its Play screen starts the same round again. */
@@ -160,10 +167,13 @@ export function makeNoteRun(settings: NoteSettings, seed: number, weak: Record<s
   return { settings, seed, focus, notes: generateRound(settings, seed, weak, focus), lesson };
 }
 
+/** A checkpoint's index (0-based), as a kept run or session names it. */
+const isCheckpoint = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < CHECKPOINTS.length;
+
 function saveNoteRun(run: NoteRun | null): void {
   try {
     if (!run) sessionStorage.removeItem(NOTE_RUN_KEY);
-    else sessionStorage.setItem(NOTE_RUN_KEY, JSON.stringify({ settings: run.settings, seed: run.seed, focus: run.focus, lesson: run.lesson }));
+    else sessionStorage.setItem(NOTE_RUN_KEY, JSON.stringify({ settings: run.settings, seed: run.seed, focus: run.focus, lesson: run.lesson, level: run.level }));
   } catch {
     /* storage blocked: a reload goes back to the setup */
   }
@@ -174,14 +184,35 @@ export function restoreNoteRun(weak: Record<string, number>): NoteRun | null {
   try {
     const raw = sessionStorage.getItem(NOTE_RUN_KEY);
     if (!raw) return null;
-    const v = JSON.parse(raw) as { settings?: unknown; seed?: unknown; focus?: unknown; lesson?: { track?: unknown; id?: unknown } | null };
+    const v = JSON.parse(raw) as { settings?: unknown; seed?: unknown; focus?: unknown; lesson?: { track?: unknown; id?: unknown } | null; level?: unknown };
     const settings = sanitizeNoteSettings(v?.settings);
     if (!settings || typeof v.seed !== 'number') return null;
     const focus = Array.isArray(v.focus) ? v.focus.filter((x): x is string => typeof x === 'string') : [];
     const l = v.lesson;
     const lesson =
       l && isNoteTrack(l.track) && typeof l.id === 'string' && noteLessonSettings(l.track, l.id) ? { track: l.track, id: l.id } : null;
-    return { ...makeNoteRun(settings, v.seed, weak, focus, lesson), needsGesture: true };
+    return { ...makeNoteRun(settings, v.seed, weak, focus, lesson), needsGesture: true, ...(isCheckpoint(v.level) ? { level: v.level } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+/** Find your level's taking of the test, per tab, so a reload in the middle of it goes on with it. */
+export const LEVEL_KEY = 'muzieklab.level.v1';
+
+function saveLevel(session: LevelSession | null): void {
+  try {
+    if (!session) sessionStorage.removeItem(LEVEL_KEY);
+    else sessionStorage.setItem(LEVEL_KEY, JSON.stringify(session));
+  } catch {
+    /* storage blocked: a reload ends the test, and what passed checkpoints gave is kept */
+  }
+}
+
+export function restoreLevel(): LevelSession | null {
+  try {
+    const raw = sessionStorage.getItem(LEVEL_KEY);
+    return raw ? sanitizeSession(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
@@ -380,6 +411,8 @@ export interface AppState {
   scaleHub: ScaleHub;
   scaleRun: ScaleRun | null;
   scaleLast: ScaleLast | null;
+  /** Find your level (§8.7): the taking of the test going on, or null. */
+  level?: LevelSession | null;
   account: AccountState;
 }
 
@@ -403,6 +436,8 @@ export type Action =
   | { type: 'noteStart'; run: NoteRun }
   | { type: 'noteFinish'; answers: NoteAnswer[]; today: string }
   | { type: 'learnRead'; ids: string[]; today: string }
+  /** Find your level: a taking of the test starts, moves on to its next checkpoint, or ends (null). */
+  | { type: 'level'; session: LevelSession | null }
   | { type: 'scaleSettings'; settings: ScaleSettings }
   | { type: 'scaleHub'; hub: ScaleHub }
   | { type: 'scaleStart'; run: ScaleRun }
@@ -442,7 +477,8 @@ export function reducer(state: AppState, action: Action): AppState {
       // Saved with the progress as it is edited, as the Read notes and Scales setups are, so a reload keeps it.
       return { ...state, settings: action.settings, setupShows: action.shows, progress: { ...state.progress, lastSettings: action.settings } };
     case 'start': {
-      const free = !action.run.lessonId && !action.run.daily;
+      // Free practice: not a lesson, the daily challenge or Find your level's rhythm part.
+      const free = !action.run.lessonId && !action.run.daily && action.run.level === undefined;
       const progress = free ? { ...state.progress, lastSettings: runSetup(action.run) } : state.progress;
       return { ...state, run: action.run, progress, setupShows: undefined };
     }
@@ -450,6 +486,7 @@ export function reducer(state: AppState, action: Action): AppState {
       const run = state.run;
       // Scored once: a second finish of the same run must not add its XP and figures again.
       if (!run || state.last?.run === run) return state;
+      if (run.level !== undefined) return finishLevelRhythm(state, run, action);
       // The streak counts a day with real practice: at least one note hit (letting a run play out untouched does not).
       const { result } = action;
       const practised = result.notes.some((n) => n.judgement !== 'miss');
@@ -592,7 +629,7 @@ export function reducer(state: AppState, action: Action): AppState {
       const given = action.answers.slice(0, run.notes.length);
       // A lesson counts the whole round: notes left when the player skipped to the summary count as missed, so a
       // lesson cannot be passed on its first few notes. Free practice scores the notes answered.
-      const answers = run.lesson
+      const answers = run.lesson || run.level !== undefined
         ? [...given, ...run.notes.slice(given.length).map((): NoteAnswer => ({ outcome: 'timeout', ms: SLOW_MS, given: null }))]
         : given;
       const result = scoreRound(run.notes, answers);
@@ -606,7 +643,10 @@ export function reducer(state: AppState, action: Action): AppState {
       const before = lessonKey ? progress.lessons[lessonKey] : undefined;
       if (lessonKey) progress = recordLessonResult(progress, lessonKey, result.stars, result.accuracy);
       if (practised) progress = recordNotes(progress, run.notes, given, run.settings, action.today);
-      const xp = noteRoundXp(run.settings, result);
+      // Find your level's Read notes part: scored for the test (§8.7), and no XP, as a test is not practice for XP.
+      let level = state.level ?? null;
+      if (run.level !== undefined && level && level.at === run.level) ({ session: level, progress } = scorePart(level, progress, 'notes', result.accuracy));
+      const xp = run.level !== undefined ? 0 : noteRoundXp(run.settings, result);
       const xpBefore = progress.xp;
       progress = { ...progress, xp: xpBefore + xp };
       const met = evaluate(progress, action.today);
@@ -620,8 +660,10 @@ export function reducer(state: AppState, action: Action): AppState {
         achievements: met.achievements,
         best: run.lesson ? lessonBest(run.lesson.track, run.lesson.id, before?.bestAccuracy, result.accuracy) : null,
       };
-      return { ...state, progress, noteLast: { run, answers: given, result, reward, lessonStarsBefore } };
+      return { ...state, progress, level, noteLast: { run, answers: given, result, reward, lessonStarsBefore } };
     }
+    case 'level':
+      return { ...state, level: action.session };
     case 'scaleSettings':
       return { ...state, scaleSettings: action.settings, progress: { ...state.progress, scales: { ...state.progress.scales, settings: action.settings } } };
     case 'scaleHub': {
@@ -680,6 +722,32 @@ export function reducer(state: AppState, action: Action): AppState {
 function evaluate(p: Progress, today: string, earned: AchievementId[] = []): { progress: Progress; achievements: AchievementId[] } {
   const a = awardAchievements(p, today, earned);
   return { progress: passSkills(a.progress, today).progress, achievements: a.added };
+}
+
+/**
+ * Find your level's rhythm part finished (§8.7): scored for the test, its placement taken at once when the checkpoint
+ * passed; counted as practice (the streak, the Progress tab's figures), but no lesson stars and no XP.
+ */
+function finishLevelRhythm(state: AppState, run: Run, action: Extract<Action, { type: 'finish' }>): AppState {
+  const { result } = action;
+  const practised = result.notes.some((n) => n.judgement !== 'miss');
+  let progress = practised ? addPracticeDay(state.progress, action.today) : state.progress;
+  if (practised) progress = recordRhythm(progress, run.exercise, result, action.today, state.prefs.leniency, undefined, action.playedTo);
+  let level = state.level ?? null;
+  if (level && level.at === run.level) ({ session: level, progress } = scorePart(level, progress, 'rhythm', result.accuracy));
+  const met = evaluate(progress, action.today, roundAchievements(run.exercise, result));
+  progress = met.progress;
+  const reward: Reward = {
+    xp: 0,
+    xpBefore: progress.xp,
+    xpAfter: progress.xp,
+    streak: practised ? streak(progress.practiceDays, action.today) : null,
+    dailyBest: false,
+    achievements: met.achievements,
+    best: null,
+  };
+  const { calibrationMs, calibratedAt } = state.prefs;
+  return { ...state, progress, level, last: { run, result, taps: action.taps, reward, lessonStarsBefore: 0, calibrationMs, calibrated: !!calibratedAt } };
 }
 
 /**
@@ -863,6 +931,7 @@ function initialState(): AppState {
     scaleHub: { tab: 'major', key: scaleHubKey(scaleSettings) },
     scaleRun: route === '/scales/play' ? restoreScaleRun() : null,
     scaleLast: null,
+    level: route === '/play' || route === '/notes/play' || route.startsWith('/level') ? restoreLevel() : null,
     account: { me: loadAccount(), api: 'unknown', notice: null, sync: 'idle', elsewhere: false },
   };
 }
@@ -904,6 +973,10 @@ export function StoreProvider({ children }: { children: ReactNode }): JSX.Elemen
     if (first.current) return;
     saveScaleRun(state.scaleRun);
   }, [state.scaleRun]);
+  useEffect(() => {
+    if (first.current) return;
+    saveLevel(state.level ?? null);
+  }, [state.level]);
   // Also the key a load starts on (the setup's first key), so it is the one kept when the setup goes on to keys chosen.
   useEffect(() => saveScaleHubKey(state.scaleHub.key), [state.scaleHub.key]);
   // Saved unless storage holds it already, as it does an account taken up from another tab. Compared with what is

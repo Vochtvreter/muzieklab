@@ -27,7 +27,9 @@ import { describeBars } from '../lib/notation';
 import { metersLabel } from '../lib/format';
 import { focusHeading, focusLost } from '../lib/screenFocus';
 import { guardFollowUpTap } from '../lib/tapGuard';
+import { CHECKPOINTS } from '../../game/level';
 import { leave, Link, navigate, openedFrom, type Route } from '../router';
+import { useAfterPart } from './level/flow';
 import { runSetup, todayIso, useStore, type Run } from '../store';
 import { ECHO_PLAYS, EchoCard, echoWhere, EchoListen } from './Echo';
 import { ListenPlay } from './Listen';
@@ -67,7 +69,7 @@ function ListenRun({ run, view }: { run: Run; view: ExerciseView }): JSX.Element
  * (DESIGN.md §8.2), also when Home's Continue started it.
  */
 function playExit(run: Run, back: LearnReturn | null, carry: string | undefined): { to: Route; query?: string } {
-  if (run.lessonId) return { to: '/path' };
+  if (run.lessonId || run.level !== undefined) return { to: '/path' };
   if (carry && openedFrom('/setup', carry)) return { to: '/setup', query: carry };
   return { to: back?.to ?? '/', query: back?.query };
 }
@@ -75,6 +77,7 @@ function playExit(run: Run, back: LearnReturn | null, carry: string | undefined)
 /** Where the run comes from: "Lesson 2.3", "Daily challenge", "Free practice". */
 function runWhere(run: Run): string {
   if (run.lessonId) return t('play.lesson', { id: pathLessonOf('rhythm', run.lessonId)?.id ?? run.lessonId });
+  if (run.level !== undefined) return t('level.playEyebrow', { n: run.level + 1, total: CHECKPOINTS.length, part: t('level.partRhythm') });
   if (run.daily) return t('home.dailyTitle');
   return t('play.free');
 }
@@ -150,10 +153,16 @@ function PlayRun({ run, view, echo }: { run: Run; view: ExerciseView; echo?: Ech
     },
     [dispatch, plays],
   );
-  // Go to Results once the store holds this run's result (not before, or Results would see the old state).
+  // Go to Results once the store holds this run's result (not before, or Results would see the old state). Find your
+  // level's rhythm part goes on with the test instead.
+  const afterPart = useAfterPart();
+  const went = useRef<Run | null>(null);
   useEffect(() => {
-    if (state.last?.run === run) navigate('/results', { replace: true, query: carry });
-  }, [state.last, run, carry]);
+    if (state.last?.run !== run || went.current === run) return;
+    went.current = run;
+    if (run.level !== undefined) afterPart(state.level);
+    else navigate('/results', { replace: true, query: carry });
+  }, [state.last, state.level, run, carry, afterPart]);
   const onSeen = useCallback((patch: Partial<Prefs>) => dispatch({ type: 'prefs', patch }), [dispatch]);
   // Echo has its own How to play in the listen phase, so tapping starts straight away.
   const isEcho = !!echo;
@@ -324,8 +333,8 @@ function PlayRun({ run, view, echo }: { run: Run; view: ExerciseView; echo?: Ech
         <ReadyContent context={where} onStart={closeSheet}
           detail={t('ready.detail', { bars: t('common.bars', { count: bars }), meter: metersLabel([ex.meter.id]), bpm: ex.tempo })} />
       ) : (
-        <PauseContent context={t('pause.context', { where, bar: pausedBar, total: bars })} desktop={keys} lesson={!!lesson} interrupted={s.interrupted}
-          onResume={closeSheet} onRestart={restart} onHelp={help} onSettings={toSettings} onQuit={quit} />
+        <PauseContent context={t('pause.context', { where, bar: pausedBar, total: bars })} desktop={keys} lesson={!!lesson} test={run.level !== undefined}
+          interrupted={s.interrupted} onResume={closeSheet} onRestart={restart} onHelp={help} onSettings={run.level === undefined ? toSettings : undefined} onQuit={quit} />
       )}
     </Sheet>
   );
@@ -363,7 +372,8 @@ function PlayRun({ run, view, echo }: { run: Run; view: ExerciseView; echo?: Ech
       </Link>
     </ExerciseHeader>
   );
-  const skipLink = !echo && (
+  // Find your level plays the whole rhythm part: no Skip to results (§8.7).
+  const skipLink = !echo && run.level === undefined && (
     <button type="button" className="skip-link" onClick={s.skip} disabled={s.phase === 'intro'}>
       {t('play.skip')}
     </button>
