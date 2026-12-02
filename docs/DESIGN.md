@@ -659,6 +659,135 @@ A quick theory check on any **chapters the player chooses**, opened from the Lea
 - **Card content** is written from the Learn chapters only, so every answer is covered
   by `THEORY-SOURCES.md`. Cards are localizable content like the chapters.
 
+### 3.8 Sing & play — *read & sing* (idea)
+
+**Status: idea, not built.** MVP canvas, page *Sing & play · Idea*: the rows *Practice setup*, *Microphone check*, *At
+your pace*, *To the beat* and *Round done (To the beat)*, each on phone, tablet and desktop, light and dark. The page's
+notes say how it plays and give a first look at the code; this section is the requirement.
+
+The player reads notes on a treble or bass staff and sings them, or plays them on an instrument, and the microphone
+hears which note they make and when. It trains reading at sight with the voice or an instrument, where Read notes
+(§3.5) trains naming the note. Everything is heard on the device: nothing is recorded, stored or sent, so it works
+offline like the rest of the app.
+
+**Two choices** shape a round:
+
+| Choice | Options | Default |
+|---|---|---|
+| Sing or play | **Sing** (your voice): any octave counts, so every voice fits (a bass sings the treble line an octave lower) · **Play** (an instrument in C: piano, flute, violin, recorder): the written octave counts | Sing |
+| Timing | **At your pace**: one note at a time, each note waits · **To the beat**: a melody with rhythm, with the metronome | At your pace |
+
+Guitar (it sounds an octave below the written note) and transposing instruments (clarinet, trumpet, saxophone) come
+later: they need a written-to-sounding shift per instrument.
+
+**Practice setup** (the *Sing & play* setup; Home tile not drawn yet):
+
+| Setting | Options | Default |
+|---|---|---|
+| Sing or play | Sing · Play (cards: *Your voice* · *An instrument*) | Sing |
+| Timing | At your pace · To the beat (cards: *Notes wait* · *With clicks*) | At your pace |
+| Clef and key | treble · bass (a two-way switch), and the key, on the Key screen of Read notes (§3.5) | treble, C major |
+| Leaps | steps · up to a 3rd · up to a 5th · any (up to an octave) | steps |
+| Notes (at your pace) | 10 – 50 | 20 |
+| Range (at your pace) | on the staff · +1 ledger line | on the staff |
+| Bars (to the beat) | 2 – 8 | 4 |
+| Tempo (to the beat) | 48 – 120 BPM | 72 |
+| Rhythm (to the beat) | quarters and halves · + eighths · + dotted | quarters and halves |
+| Hear the key first | on · off: do, then the do–mi–sol chord, before the first note (a singer without perfect pitch needs a starting point) | on |
+
+Small leaps first, because a leap, not a step, is what makes singing from the page hard. Under the options, a
+*Microphone* row says *Ready · heard you today* (or *Not checked yet*) and opens the microphone check. Start reads
+*Start · 20 notes* or *Start · 4 bars*. Tablet and desktop use the wide exercise layout (§9): the options on the
+left, and on the right *This round* (what the round is, in words), the key and microphone rows, and Start.
+
+**Microphone check.** Opens by itself before the first round, and whenever the microphone is not allowed; also from
+the setup's Microphone row. It has three states (the boards' *state* tweak):
+- *Ask*: *Let Muzieklab hear you*, what it listens for, and **Allow the microphone**, which brings up the browser's
+  own question.
+- *Heard*: the note it hears, large, in the player's names (*sol*, with *G4 · 6 cents high*), a level meter and a small
+  tuning meter, and *Sing or play any note. Try a low one and a high one.*
+- *Blocked*: *The microphone is blocked*, how to allow it in the site settings, and **Try again**.
+A list of three steps gets a tick each: *Microphone allowed*, *Heard a note: sol (G4)*, *Quiet enough around you*.
+*Input* picks a microphone when there is more than one. Two tips: To the beat works best with headphones, wired
+ones, so the clicks stay out of the mic and Bluetooth adds no delay; and *What the mic hears stays on this device.
+Nothing is recorded or sent.* **Done** is enabled once a note was heard.
+
+**At your pace** (the boards' *moment* tweak: listening, low, holding, right):
+- The staff of Read notes: one whole note a bar, the note to sing highlighted, notes sung green or red (with the ×).
+  The question reads *Sing the highlighted note* (*Play the highlighted note* with Play), and the count *right first
+  try*.
+- A note counts when the microphone hears one steady pitch for half a second; the **Hold** bar fills meanwhile. In
+  tune means within the pitch leniency (below) of the written note, in any octave with Sing.
+- **The first pitch held is the answer.** Right: the note turns green, *Right: la (A4), 8 cents high.*, and the next
+  note comes by itself after a short pause, so the hands can stay on the instrument. Wrong: the note will be red, and
+  the feedback names what was heard and which way to go: *That is sol (G4), a step too low. Go up to the highlighted
+  note.* The player can then find the note with the meter (it moves on once it is held in tune) or skip it.
+- **The pitch meter**: the note to sing in the middle, in the in-tune band, *a step lower* and *a step higher* at the
+  ends, and a dot for the pitch heard, green inside the band. Its labels never name the note to sing, only where the
+  player is. Over it, *You* and the name of the pitch heard (*sol · G4 · a step low*), or *Waiting for a note…*.
+- **Hint: hear it** plays the note once, and the note counts as helped (as a hint in Read notes). **Hear the key**,
+  under the staff, plays do and the chord at any time, with no cost. Both sound on the instrument chosen in Settings
+  (§7). **Skip note** moves on (a miss). While the app plays a note the microphone is not judged.
+- Desktop: Space is the hint, → skips, K plays the key, Esc quits. The side panel has *First try*, *Avg time* and how
+  it works.
+- Score as Read notes: right first try and the average time to the first held pitch; stars ★ 70 %, ★★ 85 %, ★★★ 95 %.
+  Round done is Read notes' (§3.5) with a tuning chip per note (no board yet).
+
+**To the beat:**
+- The header reads *Sing to the beat* with *4/4 · ♩ = 80 · bar 2 of 4* and Pause. One bar of clicks counts in, after
+  the key with Hear the key first on. The staff shows the melody (2 bars a row on phone, 4 on tablet and desktop), the
+  playhead, and **the player's voice as a line over the notes**, at the pitch sung (in the written note's octave with
+  Sing), so a flat note runs just under its head and a late one starts after it. The line is the accent at 55 %, under
+  the note heads, with a legend: *your voice · in tune · late or early · wrong note*.
+- Under the staff: the *Count* card (the beats of the bar, the current one filled), the *In tune* card (*4 of 5*), the
+  last judgement (*sol (G4): in tune, on time*) and the *You* card with a small pitch meter for the note now.
+- **Pitch:** a note is in tune when the middle 60 % of its length is within the pitch leniency. **Timing:** a note
+  starts when its pitch settles; a repeated note needs a new syllable (a dip in loudness). Its start is judged with the
+  windows of §6.2 at the player's timing leniency (`LENIENCY` in `core/judge.ts`: Strict ×0.75, Normal ×1, Relaxed
+  ×1.5), widened ×1.5 more, because a sung note takes longer to start than a tap (a starting value, to tune).
+- Colours as in Tap (§9, notation colour rule): green in tune and Perfect or Great, amber in tune but Good (early or
+  late), red a wrong note, with the ×. A note never sung is a miss. Rests are not judged in a first version.
+- **Round done:** the stars, the score (a note in tune and on time counts 1, in tune but early or late ½), *13 of 14
+  notes in tune · 12 on time · +45 XP*; *Pitch* and *Timing* apart (13 / 14, 12 / 14); the judged staff with the
+  voice line; *Tuning, note by note*: a bar per note, how many cents high or low, over the in-tune band, with one tip
+  (*Your high notes ran about 20 cents flat. Aim them a little higher.*); *Needs practice*: wrong notes (*la A4 · sung
+  sol♯ · bar 2*) and late ones; **Same melody**, **New melody** and *Change setup*. Tablet and desktop use the wide
+  layout: the staff, tuning and Needs practice on the left, the score, Pitch and Timing and the buttons on the right.
+
+**Pitch leniency:** Relaxed ±50 cents, Normal ±35, Strict ±20; the boards draw Normal. Where it is set is open (below).
+
+**Accessibility.** The note heard is a polite live region (*sol, a step low*), as are the feedback and the judgement.
+The meter is an image with words (*Pitch meter: you are a whole step below the note*). Everything moves on by itself,
+so the round can be played without touching the screen once it has started; Pause and Quit stay in reach.
+
+**In the code** (a first look, from the canvas notes):
+- `getUserMedia` with echo cancellation, noise suppression and auto gain off (they bend pitch and soften note
+  starts), into the engine's AudioContext (`audio/engine.ts`), so the microphone and the clicks share one clock
+  (§6.1).
+- An AudioWorklet runs a pitch detector (YIN or McLeod/MPM) on ~40 ms windows every ~10 ms; low clarity or a quiet
+  level is no note, and a short median filter removes octave jumps.
+- `core/pitch.ts` gains frequency ↔ step and cents (A4 = 440 Hz). A pure judge, like `core/judge.ts` for taps, takes
+  the timeline (`core/timeline.ts`) and the pitch track and returns, per note, in tune or not, the cents and the start
+  offset.
+- The melodies come from `generateMelody` (`core/dictation.ts`, §3.2), as Listen's do.
+- Calibration (§6.1) gets a microphone step for To the beat: the app plays clicks, the player sings *ta* with them,
+  and the median offset is the microphone's delay. At your pace does not need it.
+- e2e tests can sing: Chromium takes a WAV file as the microphone (`--use-fake-device-for-media-stream`,
+  `--use-file-for-fake-audio-capture`).
+- To watch: iOS Safari starts the microphone only after a tap and switches Bluetooth headphones to call quality while
+  it is on; children's voices are high and breathy (test the detector on them early); a piano or guitar note rings on,
+  so a note's start is judged, not its end.
+
+**Open:**
+- *Leaps* or Listen's *Notes in the melody* and *Starts on* (§3.2)? To the beat uses Listen's melody generator, which
+  takes the notes picked and a starting note, not a leap size; the boards draw Leaps for both timings. Likewise *Hear
+  the key first* (do and the chord) or Listen's reference note held through the count-in bar, with its popover.
+- Pitch leniency: one setting next to Timing leniency in Settings, or a choice in this setup?
+- Where it lives: a fifth practice tile on Home (not drawn), Learning path lessons (sing sol, then mi and sol, as the
+  note units hear them), a daily challenge.
+- Boards still to draw: the Home tile; Round done for At your pace; the play screens with Play's wording; Paused; phone
+  landscape and the phone browser sizes (`e2e/helpers.ts`).
+
 ---
 
 ## 4. Exercise settings
