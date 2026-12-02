@@ -101,8 +101,10 @@ test('two tabs open: neither saves its older copy over what the other saved, pro
   const b = await context.newPage();
   await b.goto('./');
   await b.getByRole('button', { name: 'Start lesson' }).click();
+  // Lesson 1.1 meets its note on the intro sheet first; it has 7 notes.
+  await b.getByRole('dialog', { name: 'Meet G' }).getByRole('button', { name: 'Start' }).click();
   const names = b.getByRole('group', { name: 'Note names' }).getByRole('button');
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 7; i++) {
     await names.first().click();
     await b.getByRole('button', { name: /^(Next note|See summary)/ }).click();
   }
@@ -134,12 +136,13 @@ test('two tabs open: a language picked in one waits while the other plays a roun
   const b = await context.newPage();
   await b.goto('./#/settings');
   await a.getByRole('button', { name: 'Start lesson' }).click();
+  await a.getByRole('dialog', { name: 'Meet G' }).getByRole('button', { name: 'Start' }).click();
   const names = a.getByRole('group', { name: 'Note names' }).getByRole('button');
   for (let i = 0; i < 3; i++) {
     await names.first().click();
     await a.getByRole('button', { name: /^Next note/ }).click();
   }
-  const count = a.getByText('Note 4 of 10');
+  const count = a.getByText('Note 4 of 7');
   await expect(count).toBeVisible();
   await b.getByRole('button', { name: 'Nederlands' }).click();
   await expect(b.getByRole('heading', { level: 1, name: 'Instellingen' })).toBeVisible();
@@ -147,7 +150,7 @@ test('two tabs open: a language picked in one waits while the other plays a roun
   await a.waitForTimeout(300);
   await expect(count).toBeVisible();
   await expect(a.locator('html')).toHaveAttribute('lang', 'en');
-  for (let i = 3; i < 10; i++) {
+  for (let i = 3; i < 7; i++) {
     await names.first().click();
     await a.getByRole('button', { name: /^(Next note|See summary)/ }).click();
   }
@@ -724,10 +727,14 @@ test('a new player starts with sol: meet it, write it, and Next lesson goes on',
   await page.getByRole('button', { name: 'Start lesson' }).click();
   await expect(page).toHaveURL(/#\/notes\/play$/);
   await expect(page.getByText('Lesson 1.1 · Treble clef · C major')).toBeVisible();
-  // One note learned: one name button.
+  // The lesson meets sol on its intro sheet before the first question, named as this player names notes.
+  const intro = page.getByRole('dialog', { name: 'Meet sol' });
+  await expect(intro.getByText('sol (G) · the G line the clef curls around')).toBeVisible();
+  await intro.getByRole('button', { name: 'Start' }).click();
+  // One note learned: one name button. Seven notes: the unit has one note to ask for.
   const names = page.getByRole('group', { name: 'Note names' }).getByRole('button');
   await expect(names).toHaveCount(1);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 7; i++) {
     await names.first().click();
     await page.getByRole('button', { name: /^(Next note|See summary)/ }).click();
   }
