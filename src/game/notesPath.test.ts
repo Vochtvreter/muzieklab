@@ -2,7 +2,8 @@ import { generateRound, sanitizeNoteSettings, type NoteSettings, type RoundNote 
 import { keyAlter, keySigns, letterOf } from '../core/pitch';
 import en from '../i18n/en.json';
 import nl from '../i18n/nl.json';
-import { FIRST_NOTES, KEYS_UNITS, NOTES_UNITS, PITCH_UNITS, noteLessonSeed, noteLessonSettings, type NoteTrackId } from './notesPath';
+import { FIRST_NOTES, KEYS_UNITS, NOTE_INTRO_IDS, NOTES_UNITS, PITCH_UNITS, meetNote, noteLessonSeed, noteLessonSettings, type NoteTrackId } from './notesPath';
+import { noteStars } from '../core/noteRound';
 
 /** A message in one catalog, without the English fallback that t() and hasMessage() use. */
 const message = (catalog: object, key: string): unknown =>
@@ -52,7 +53,8 @@ describe('First notes, Read notes and Keys units (DESIGN.md §8.2)', () => {
     expect(FIRST_NOTES.map((n) => n.step)).toEqual([32, 30, 31, 33, 35, 36, 34]);
     PITCH_UNITS.forEach((u, i) => {
       const known = FIRST_NOTES.slice(0, i + 1).map((n) => n.step);
-      expect(u.glyph).toBe(FIRST_NOTES[i].name);
+      // The badge is a message key: the note's name as the player names notes ("G" or "sol").
+      expect(u.glyph).toBe(`path.pitch.u${i + 1}.glyph`);
       for (const l of u.lessons) {
         const s = noteLessonSettings('pitch', l.id)!;
         expect(s, l.id).toMatchObject({ clefs: ['treble'], keys: ['C'], range: 'staff', extras: 'none' });
@@ -60,6 +62,26 @@ describe('First notes, Read notes and Keys units (DESIGN.md §8.2)', () => {
         for (const n of generateRound(s, 3)) expect(known, l.id).toContain(n.step);
       }
     });
+  });
+
+  it('keeps unit 1 short: one note is asked 38 times, not 60, and one slip still leaves two stars', () => {
+    const counts = PITCH_UNITS[0].lessons.map((l) => noteLessonSettings('pitch', l.id)!.count);
+    expect(counts).toEqual([7, 7, 7, 7, 10]);
+    // One note wrong of the shortest lesson: 6 of 7 is 85.7%, two stars, so the next lesson opens.
+    for (const n of counts) expect(noteStars(((n - 1) / n) * 100, 1500), `${n} notes`).toBe(2);
+    // The units with something to choose between keep their length.
+    expect(PITCH_UNITS[1].lessons.map((l) => noteLessonSettings('pitch', l.id)!.count)).toEqual([10, 10, 10, 15, 30]);
+  });
+
+  it('names the note a lesson meets: the first lesson of every First notes unit, and no other', () => {
+    expect(meetNote('pitch', '1.1')).toEqual({ id: 'pitch:sol', step: 32 });
+    expect(meetNote('pitch', '2.1')).toEqual({ id: 'pitch:mi', step: 30 });
+    expect(meetNote('pitch', '7.1')).toEqual({ id: 'pitch:si', step: 34 });
+    for (const id of ['1.2', '1.5', '2.3', '8.1', 'x']) expect(meetNote('pitch', id), id).toBeNull();
+    expect(meetNote('notes', '1.1')).toBeNull();
+    expect(meetNote('keys', '1.1')).toBeNull();
+    // Each has its id among the ones prefs.seenIntros keeps.
+    expect(PITCH_UNITS.map((u) => meetNote('pitch', u.lessons[0].id)?.id)).toEqual([...NOTE_INTRO_IDS]);
   });
 
   it('reads, writes and hears every new note, and reviews all three (sol: read and write)', () => {

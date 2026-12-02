@@ -3087,6 +3087,14 @@ button.lesson-stars:hover {
   font-size: 40px;
   line-height: 1;
 }
+/* A new note (Read notes, §3.5): on a small staff, on paper so its lines read in both themes. */
+.intro-glyph--staff {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.intro-staff {
+  width: 60px;
+}
 /* A time signature: the two numbers stacked, in the display face. */
 .intro-glyph--meter {
   flex-direction: column;
@@ -3300,6 +3308,12 @@ button.lesson-stars:hover {
 /* The XP ("+14 XP") is one piece: a long score line breaks before it, not between the number and XP. */
 .score-sub b {
   white-space: nowrap;
+}
+/* What the next star needs (Read notes, §3.5): one quiet line under the score. */
+.score-next {
+  font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
 }
 .counts-card {
   flex: none;

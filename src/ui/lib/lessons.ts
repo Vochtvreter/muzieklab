@@ -5,10 +5,17 @@ import { noteLessonMisses, noteLessonSettings } from '../../game/notesPath';
 import { ALL_LESSONS, findLesson, lessonSettings } from '../../game/path';
 import { starsOf, unitStatesIn, type LessonOutcome } from '../../game/track';
 import { findPathLesson, LEARNING_PATH, PATH_UNITS, pathNext, pathOutcome, type PathLesson, type PathUnit } from '../../game/tracks';
-import type { Progress } from '../../game/storage';
+import type { Prefs, Progress } from '../../game/storage';
+import { tx } from '../../i18n';
 import { exerciseView } from '../exerciseView';
 import { makeLessonRun, type Run } from '../store';
 import { seedFromString } from './format';
+
+/**
+ * A unit's or lesson's title, or a unit's badge, as text. The First notes units name their note as the player names
+ * notes: "Meet G" with letters, "Meet sol" with do re mi (DESIGN.md §8.2). Other titles have no note in them.
+ */
+export const pathText = (keyOrText: string, names: Prefs['noteNames']): string => tx(keyOrText, { names });
 
 export type UnitState = 'done' | 'current' | 'locked';
 export type TileState = 'done' | 'current' | 'upcoming';

@@ -1754,6 +1754,55 @@ for (const name of Object.keys(VIEWPORTS) as ViewportName[]) {
       await expectNoSideScroll(page);
     });
 
+    test('read notes lesson: a new note is shown and explained before the first question', async ({ page }) => {
+      known(name, 'notes-intro');
+      // Nothing played yet: Start lesson opens 1.1, which meets its note on the intro sheet first (DESIGN.md §3.5).
+      await page.goto('./');
+      await page.getByRole('button', { name: 'Start lesson' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Meet G' });
+      await expect(sheet.getByText('New in this lesson')).toBeVisible();
+      await expect(sheet.getByText('G (sol) · the G line the clef curls around')).toBeVisible();
+      await expectClickable(sheet.getByRole('link', { name: 'Learn more: G (sol)' }));
+      await expectClickable(sheet.getByRole('button', { name: 'Listen' }));
+      const start = sheet.getByRole('button', { name: 'Start' });
+      await expectClickable(start);
+      await expect(start).toBeFocused();
+      // The note is drawn whole on its small staff, inside its tile.
+      const tile = (await sheet.locator('.intro-glyph--staff').boundingBox())!;
+      const staff = (await sheet.locator('.intro-glyph--staff svg').boundingBox())!;
+      expect(staff.width, 'the staff is drawn').toBeGreaterThan(30);
+      expect(staff.x >= tile.x - 1 && staff.x + staff.width <= tile.x + tile.width + 1, 'the staff is inside its tile').toBe(true);
+      expect(staff.y >= tile.y - 1 && staff.y + staff.height <= tile.y + tile.height + 1, 'the staff is inside its tile').toBe(true);
+      // Desktop: the dialog sits under the staff, so the note it is about stays in view.
+      if (desktopLayout) await expectNoOverlap(sheet, page.locator('.nplay-staff svg').first());
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+      // A key that would answer a note does nothing under the sheet.
+      await page.keyboard.press('g');
+      await expect(sheet).toBeVisible();
+      await start.click();
+      await expect(sheet).toHaveCount(0);
+      await expect(page.getByText(desktopLayout || tabletLayout ? 'Note 1 of 7' : '1 / 7', { exact: true })).toBeVisible();
+      if (portraitLayout) await expectFits(page);
+    });
+
+    test('read notes: round done says what the next star needs', async ({ page }) => {
+      known(name, 'notes-done-next-star');
+      await page.goto('./#/notes');
+      await page.getByRole('button', { name: /^Start · / }).click();
+      await page.getByRole('group', { name: 'Note names' }).getByRole('button').first().click();
+      await page.getByRole('button', { name: 'Skip to summary' }).click();
+      await expect(page.getByRole('heading', { name: 'Round done' })).toBeVisible();
+      // One note answered, right or wrong: three stars are not reached either way (a first answer is not that quick,
+      // or it was wrong), and the line under the score says what is missing.
+      const next = page.locator('.score-next');
+      await expect(next).toHaveText(/^(First|Third) star: /);
+      const [score, line] = [(await page.locator('.score-sub').boundingBox())!, (await next.boundingBox())!];
+      expect(line.y, 'the line is under the score').toBeGreaterThanOrEqual(score.y + score.height - 1);
+      await expectNoClippedLabels(page);
+      await expectNoSideScroll(page);
+    });
+
     test('path lesson: write a note on the staff', async ({ page }) => {
       known(name, 'notes-write');
       // Sol, rhythm unit 1 and Meet mi passed: lesson 3.2 writes mi (and sol).

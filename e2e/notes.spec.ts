@@ -125,15 +125,16 @@ test('read notes lesson: from the Path to Round done, then the next lesson', asy
 
 test('read notes lesson: skipping to the summary counts the notes left as missed', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.phone);
-  await seedStorage(page, { prefs: { seenHowTo: true, seenHold: true } });
+  // The lesson's intro sheet (it meets sol) has been seen: the round starts on its first note.
+  await seedStorage(page, { prefs: { seenHowTo: true, seenHold: true, seenIntros: ['pitch:sol'] } });
   await page.goto('./#/path');
   await page.getByRole('button', { name: 'Play lesson 1.1 · Meet sol: 0 of 3 stars' }).click();
   await expect(page.getByText('Lesson 1.1 · Treble clef · C major')).toBeVisible();
   await page.getByRole('group', { name: 'Note names' }).getByRole('button').first().click();
   await page.getByRole('button', { name: 'Skip to summary' }).click();
   await expect(page.getByRole('heading', { name: 'Lesson 1.1 done' })).toBeVisible();
-  // One note answered, ten in the score; the time chart shows the one answered.
-  await expect(page.getByText(/^[01] of 10 notes right/)).toBeVisible();
+  // One note answered, all seven in the score; the time chart shows the one answered.
+  await expect(page.getByText(/^[01] of 7 notes right/)).toBeVisible();
   await expect(page.getByRole('img', { name: /^Answer time for 1 note\. / })).toBeVisible();
   // One label under the one bar, not a second "1" at the start.
   await expect(page.locator('svg.nchart text')).toHaveText(['3 s', '1']);
@@ -229,7 +230,7 @@ test('read notes: a piano key sounds when pressed, and after a wrong one the rig
 test('read notes: Hear the notes, on by default in a path lesson, and off for a lesson too once turned off', async ({ page }) => {
   await listenForTones(page);
   await page.setViewportSize(VIEWPORTS.phone);
-  await seedStorage(page, { prefs: { seenHowTo: true, seenHold: true } });
+  await seedStorage(page, { prefs: { seenHowTo: true, seenHold: true, seenIntros: ['pitch:sol'] } });
   const nameAnswer = async (): Promise<void> => {
     await page.getByRole('group', { name: 'Note names' }).getByRole('button').first().click();
     await expect(page.locator('.nfeedback')).toHaveText(/^(Right|That was)/);
@@ -1723,4 +1724,97 @@ test('learn: chapter 11 links to the Scales setup and the circle', async ({ page
   await page.getByRole('link', { name: /^Scales/ }).click();
   await expect(page.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '#/');
   await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')).toHaveText('Home');
+});
+
+test('read notes lesson: Meet G shows and explains the note first, its hint is free, and seven right answers give three stars', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  await page.goto('./');
+  // A new player (letters, the default in English): the first lesson is named after the note as they name notes.
+  await expect(page.getByRole('heading', { name: 'Meet G' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start lesson' }).click();
+  // The intro sheet comes before the first question: the note, both its names, and where it sits.
+  const sheet = page.getByRole('dialog', { name: 'Meet G' });
+  await expect(sheet.getByText('G (sol) · the G line the clef curls around')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'Learn more: G (sol)' })).toHaveAttribute('href', '#/learn/8?s=8.2');
+  await sheet.getByRole('button', { name: 'Start' }).click();
+  await expect(sheet).toHaveCount(0);
+  // Unit 1 has one note to ask for, so its lessons are short.
+  await expect(page.getByText('1 / 7', { exact: true })).toBeVisible();
+  // A hint in a lesson that meets a note costs nothing: the answer counts as right and moves on by itself.
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await expect(page.getByText('This is the G line the clef curls around: G (sol).')).toBeVisible();
+  const g = page.getByRole('group', { name: 'Note names' }).getByRole('button', { name: /^G/ });
+  await g.click();
+  await expect(page.getByText('2 / 7', { exact: true })).toBeVisible();
+  for (let n = 2; n <= 7; n++) {
+    await expect(page.getByText(`${n} / 7`, { exact: true })).toBeVisible();
+    await g.click();
+  }
+  await expect(page.getByRole('heading', { name: 'Lesson 1.1 done' })).toBeVisible();
+  await expect(page.getByText('Unit 1 · G: the 2nd line')).toBeVisible();
+  await expect(page.getByText(/^7 of 7 notes right · avg \d\.\d s · \+\d+ XP$/)).toBeVisible();
+  await expect(page.getByText('with a hint', { exact: false }).and(page.locator('.score-sub'))).toHaveCount(0);
+  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible();
+  await expect(page.locator('.score-next')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'With a hint' })).toHaveCount(0);
+  await expect(page.getByText('Lesson 1.2 unlocked')).toBeVisible();
+  // The sheet shows once: a new round starts on its first note.
+  await page.getByRole('button', { name: 'New round' }).click();
+  await expect(page.getByText('1 / 7', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('read notes lesson: outside a lesson that meets a note, a hint still counts', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  // Meet G and Write G passed: lesson 1.3 plays G on the piano. No intro sheet there.
+  await seedStorage(page, { progress: { lessons: pathUpTo('1.2') } });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Continue lesson' }).click();
+  await expect(page.getByText('1 / 7', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await page.getByRole('button', { name: 'G, sol' }).click();
+  // Right only with the hint: it waits for Next note, and the summary counts it apart.
+  await expect(page.getByText('2 / 7', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Skip to summary' }).click();
+  await expect(page.locator('.score-sub')).toContainText('1 with a hint');
+});
+
+test('the path names its notes as the player does: letters or do re mi, in titles, the badge and the hear question', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.phone);
+  // Sol's unit, the first rhythm unit and Meet mi and Write mi passed: lesson 3.3 hears mi after sol.
+  const lessons = pathUpTo('3.2');
+  await seedStorage(page, { progress: { lessons }, prefs: { noteNames: 'letters', seenHowTo: true, seenHold: true } });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Hear E' })).toBeVisible();
+  await page.goto('./#/path');
+  await expect(page.getByRole('button', { name: /^3 · E: the bottom line/ })).toBeVisible();
+  await expect(page.locator('.unit-node').first()).toHaveText('G');
+  await expect(page.getByRole('button', { name: /^Play lesson 3\.1 · Meet E: / })).toBeVisible();
+  await page.getByRole('button', { name: 'Start lesson 3.3' }).click();
+  await expect(page.getByText('Which note comes after G?')).toBeVisible();
+  await expect(page.getByText(/first G, then the note\. Which one is it\?$/)).toBeVisible();
+  // Answering in do re mi changes the setting (as before), and the question follows it.
+  await page.getByRole('group', { name: 'Answer with' }).getByRole('button', { name: 'do re mi' }).click();
+  await expect(page.getByText('Which note comes after sol?')).toBeVisible();
+  await page.getByRole('link', { name: 'Quit' }).click();
+  await expect(page.getByRole('button', { name: /^3 · Mi: the bottom line/ })).toBeVisible();
+  await expect(page.locator('.unit-node').first()).toHaveText('sol');
+  await expect(page.getByRole('button', { name: /^1 · Sol: the G line/ })).toBeVisible();
+  // Home too (by its tab: a reload would seed the letters again).
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Hear mi' })).toBeVisible();
+});
+
+test('the path in Dutch names its notes as the player does too', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'nl-NL', viewport: VIEWPORTS.phone });
+  const page = await context.newPage();
+  await page.goto('./');
+  // Dutch outside Belgium: letters. The lesson that was "Maak kennis met sol" for everyone.
+  await expect(page.getByRole('heading', { name: 'Maak kennis met G' })).toBeVisible();
+  await page.getByRole('button', { name: 'Begin de les' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Maak kennis met G' });
+  await expect(sheet.getByText('Nieuw in deze les')).toBeVisible();
+  await expect(sheet.getByText('G (sol) · de G-lijn waar de sleutel omheen krult')).toBeVisible();
+  await context.close();
 });

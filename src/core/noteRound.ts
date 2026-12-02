@@ -77,6 +77,8 @@ export const EXTRAS: readonly Extras[] = ['none', 'sharps', 'both'];
 export const NOTE_TIMERS: readonly NoteTimer[] = [0, 5, 3];
 export const NOTE_TASKS: readonly NoteTask[] = ['read', 'write', 'hear'];
 export const MIN_NOTES = 10;
+/** A path lesson can be shorter than a round set up by hand: unit 1, with one note to ask for, has 7 (notesPath.ts). */
+export const MIN_LESSON_NOTES = 5;
 export const MAX_NOTES = 50;
 /** A new key every 5 notes in a Mix keys round; the clef stays for at least 4 notes in a two-clef round. */
 export const KEY_RUN = 5;
@@ -114,7 +116,7 @@ export function sanitizeNoteSettings(raw: unknown): NoteSettings | null {
   const tasks = Array.isArray(v.tasks) ? [...new Set(v.tasks.filter((x): x is NoteTask => (NOTE_TASKS as readonly unknown[]).includes(x)))] : [];
   const steps = (x: unknown): Step[] =>
     Array.isArray(x) ? [...new Set(x.filter((n): n is Step => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 70))] : [];
-  const count = typeof v.count === 'number' && Number.isFinite(v.count) ? Math.round(Math.min(MAX_NOTES, Math.max(MIN_NOTES, v.count))) : d.count;
+  const count = typeof v.count === 'number' && Number.isFinite(v.count) ? Math.round(Math.min(MAX_NOTES, Math.max(MIN_LESSON_NOTES, v.count))) : d.count;
   return {
     clefs: clefs.length ? clefs : [...d.clefs],
     keys: keys.length ? keys : [...d.keys],
@@ -356,12 +358,28 @@ export function missKind(note: RoundNote, given: Given): Miss {
 
 // --- The round's score -----------------------------------------------------------------------------------------
 
+/** The star rule's numbers (§3.5, starting values): right answers in % for each star, and the third star's average time. */
+export const NOTE_STAR_RULE = { one: 70, two: 85, three: 95, fastMs: 2000 } as const;
+
 /** ★ ≥ 70% · ★★ ≥ 85% · ★★★ ≥ 95% with an average under 2 s (§3.5, starting values). */
 export function noteStars(accuracy: number, avgMs: number): 0 | 1 | 2 | 3 {
-  if (accuracy >= 95 && avgMs < 2000) return 3;
-  if (accuracy >= 85) return 2;
-  if (accuracy >= 70) return 1;
+  if (accuracy >= NOTE_STAR_RULE.three && avgMs < NOTE_STAR_RULE.fastMs) return 3;
+  if (accuracy >= NOTE_STAR_RULE.two) return 2;
+  if (accuracy >= NOTE_STAR_RULE.one) return 1;
   return 0;
+}
+
+/**
+ * What the next star still needs, for Round done's line under the stars (§3.5): the first or second star more right
+ * answers; the third more right answers ('accuracy'), a quicker average ('speed') or both. Null with three stars.
+ */
+export function nextNoteStar(accuracy: number, avgMs: number): 'one' | 'two' | 'accuracy' | 'speed' | 'both' | null {
+  const stars = noteStars(accuracy, avgMs);
+  if (stars === 3) return null;
+  if (stars === 0) return 'one';
+  if (stars === 1) return 'two';
+  const slow = avgMs >= NOTE_STAR_RULE.fastMs;
+  return accuracy < NOTE_STAR_RULE.three ? (slow ? 'both' : 'accuracy') : 'speed';
 }
 
 export interface NoteChip {

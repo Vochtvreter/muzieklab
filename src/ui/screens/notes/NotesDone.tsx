@@ -9,6 +9,8 @@ import {
   keySigns,
   letterOf,
   missedIds,
+  nextNoteStar,
+  NOTE_STAR_RULE,
   roundKeys,
   scoreRound,
   SLOW_MS,
@@ -23,7 +25,7 @@ import { levelInfo } from '../../../game/xp';
 import { PitchStaff, type PitchNote } from '../../../render/PitchStaff';
 import { staffRoom } from '../../../render/pitchDraw';
 import { useElementWidth } from '../../../render/theme';
-import { formatDecimal, t, tx } from '../../../i18n';
+import { formatDecimal, t } from '../../../i18n';
 import { ExerciseFrame } from '../../components/AppShell';
 import { Icon } from '../../components/Icon';
 import { AchievementBadges, LevelUpContent, OutcomeBadge } from '../../components/Reward';
@@ -31,6 +33,7 @@ import { Sheet } from '../../components/Sheet';
 import { useBreakpoint, useDocTitle, useLingering } from '../../hooks';
 import { andList, starsLabel, wholePercent } from '../../lib/format';
 import { useLearnReturn } from '../../lib/learnReturn';
+import { pathText } from '../../lib/lessons';
 import { letterName, majorName, positionText, signWord, solfegeName, spokenName, type NameSystem } from '../../lib/noteText';
 import { Link, navigate } from '../../router';
 import { useStore, type NoteLast } from '../../store';
@@ -93,6 +96,8 @@ export function NotesDone(): JSX.Element | null {
     if (lesson) startLesson(lesson.track, lesson.id, { replace: true });
   };
   const outcomeBadge = outcome && outcome.kind !== 'passed' ? <OutcomeBadge outcome={outcome} /> : null;
+  // The star rule on the score it was given for (a lesson's counts the notes left unanswered); nothing answered: no line.
+  const nextStar = d.total > 0 ? nextNoteStar(r.accuracy, r.avgMs) : null;
   // Achievements the round earned without a level (a 7-day streak): badges here; with a level, the level-up sheet lists them.
   const achieved = leveledUp ? [] : reward.achievements;
 
@@ -113,6 +118,15 @@ export function NotesDone(): JSX.Element | null {
           {d.total === 0 ? t('notes.done.none') : t('notes.done.score', { right: r.right, total: r.total, avg: secs(d.avgMs) })}
           {r.hinted > 0 && ' · ' + t('notes.done.hinted', { count: r.hinted })} · <b className="tone-ink">{t('xp.earned', { count: reward.xp })}</b>
         </div>
+        {/* What the next star needs, so two stars for every note right (but slowly) are no riddle. */}
+        {nextStar && (
+          <div className="muted-text score-next">
+            {t('notes.done.nextStar.' + nextStar, {
+              pct: nextStar === 'one' ? NOTE_STAR_RULE.one : nextStar === 'two' ? NOTE_STAR_RULE.two : NOTE_STAR_RULE.three,
+              secs: NOTE_STAR_RULE.fastMs / 1000,
+            })}
+          </div>
+        )}
       </div>
 
       {(outcomeBadge || achieved.length > 0) && (
@@ -152,7 +166,7 @@ export function NotesDone(): JSX.Element | null {
           </Link>
         )}
         {goOn ? (
-          <button type="button" className="btn btn--accent" aria-label={t('results.nextLessonLabel', { id: goOn.id, title: tx(goOn.title) })}
+          <button type="button" className="btn btn--accent" aria-label={t('results.nextLessonLabel', { id: goOn.id, title: pathText(goOn.title, state.prefs.noteNames) })}
             onClick={() => startPath(goOn.id, { replace: true })}>
             {t('results.nextLesson')}
           </button>
@@ -205,7 +219,7 @@ export function NotesDone(): JSX.Element | null {
             <h1 className="screen-title">{pathLesson ? t('notes.done.lessonTitle', { id: pathLesson.id }) : t('notes.done.title')}</h1>
             <span className="muted-text">
               {lesson && where
-                ? t('notes.done.lessonSub', { unit: where.unit.id, title: tx(where.unit.titleKey) })
+                ? t('notes.done.lessonSub', { unit: where.unit.id, title: pathText(where.unit.titleKey, state.prefs.noteNames) })
                 : t('notes.done.sub', { clefs, keys: keyText })}
             </span>
           </div>

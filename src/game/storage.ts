@@ -9,6 +9,7 @@ import { INSTRUMENTS, type Instrument, type Volumes } from '../audio/engine';
 import { isLocale } from '../i18n';
 import { LOCALES as ACCOUNT_LOCALES, PERMISSIONS, ROLE_ID_PATTERN, type Me } from '../../shared/api';
 import { INTRO_IDS, introsOf } from './intro';
+import { NOTE_INTRO_IDS } from './notesPath';
 
 export interface Prefs {
   /** Settings → Language: a locale code ("en", "nl"), or 'system' to follow the device's languages. */
@@ -296,7 +297,7 @@ export function sanitizePrefs(raw: unknown): Prefs {
     seenHold: bool(raw.seenHold, d.seenHold),
     seenEchoHowTo: bool(raw.seenEchoHowTo, d.seenEchoHowTo),
     seenListenHowTo: bool(raw.seenListenHowTo, d.seenListenHowTo),
-    seenIntros: Array.isArray(raw.seenIntros) ? INTRO_IDS.filter((id) => (raw.seenIntros as unknown[]).includes(id)) : [],
+    seenIntros: Array.isArray(raw.seenIntros) ? [...INTRO_IDS, ...NOTE_INTRO_IDS].filter((id) => (raw.seenIntros as unknown[]).includes(id)) : [],
     holdMode: oneOf(raw.holdMode, ['hold', 'tap'] as const, d.holdMode),
     // Saved as true before it kept the mode it replaced: tap & hold, the default, so turning it off keeps Input as is.
     holdEarly: raw.holdEarly === 'hold' || raw.holdEarly === 'tap' ? raw.holdEarly : raw.holdEarly === true ? 'hold' : null,

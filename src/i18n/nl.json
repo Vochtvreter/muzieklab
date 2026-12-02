@@ -196,59 +196,66 @@
     "lockedLessonTitled": "Les {id} · {title}, op slot",
     "pitch": {
       "u1": {
-        "title": "Sol: de G-lijn",
-        "l1": "Maak kennis met sol",
-        "l2": "Schrijf sol",
-        "l3": "Sol op de piano",
-        "l4": "Schrijf sol, snel",
+        "title": "{names, select, letters {G: de 2e lijn} other {Sol: de G-lijn}}",
+        "glyph": "{names, select, letters {G} other {sol}}",
+        "l1": "Maak kennis met {names, select, letters {G} other {sol}}",
+        "l2": "Schrijf {names, select, letters {G} other {sol}}",
+        "l3": "{names, select, letters {G} other {Sol}} op de piano",
+        "l4": "Schrijf {names, select, letters {G} other {sol}}, snel",
         "l5": "Herhaling"
       },
       "u2": {
-        "title": "Mi: de onderste lijn",
-        "l1": "Maak kennis met mi",
-        "l2": "Schrijf mi",
-        "l3": "Hoor mi",
-        "l4": "Mi op de piano",
+        "title": "{names, select, letters {E} other {Mi}}: de onderste lijn",
+        "glyph": "{names, select, letters {E} other {mi}}",
+        "l1": "Maak kennis met {names, select, letters {E} other {mi}}",
+        "l2": "Schrijf {names, select, letters {E} other {mi}}",
+        "l3": "Hoor {names, select, letters {E} other {mi}}",
+        "l4": "{names, select, letters {E} other {Mi}} op de piano",
         "l5": "Herhaling"
       },
       "u3": {
-        "title": "Fa: de onderste tussenruimte",
-        "l1": "Maak kennis met fa",
-        "l2": "Schrijf fa",
-        "l3": "Hoor fa",
-        "l4": "Fa op de piano",
+        "title": "{names, select, letters {F} other {Fa}}: de onderste tussenruimte",
+        "glyph": "{names, select, letters {F} other {fa}}",
+        "l1": "Maak kennis met {names, select, letters {F} other {fa}}",
+        "l2": "Schrijf {names, select, letters {F} other {fa}}",
+        "l3": "Hoor {names, select, letters {F} other {fa}}",
+        "l4": "{names, select, letters {F} other {Fa}} op de piano",
         "l5": "Herhaling"
       },
       "u4": {
-        "title": "La: de 2e tussenruimte",
-        "l1": "Maak kennis met la",
-        "l2": "Schrijf la",
-        "l3": "Hoor la",
-        "l4": "La op de piano",
+        "title": "{names, select, letters {A} other {La}}: de 2e tussenruimte",
+        "glyph": "{names, select, letters {A} other {la}}",
+        "l1": "Maak kennis met {names, select, letters {A} other {la}}",
+        "l2": "Schrijf {names, select, letters {A} other {la}}",
+        "l3": "Hoor {names, select, letters {A} other {la}}",
+        "l4": "{names, select, letters {A} other {La}} op de piano",
         "l5": "Herhaling"
       },
       "u5": {
-        "title": "Do: de 3e tussenruimte",
-        "l1": "Maak kennis met do",
-        "l2": "Schrijf do",
-        "l3": "Hoor do",
-        "l4": "Do op de piano",
+        "title": "{names, select, letters {C} other {Do}}: de 3e tussenruimte",
+        "glyph": "{names, select, letters {C} other {do}}",
+        "l1": "Maak kennis met {names, select, letters {C} other {do}}",
+        "l2": "Schrijf {names, select, letters {C} other {do}}",
+        "l3": "Hoor {names, select, letters {C} other {do}}",
+        "l4": "{names, select, letters {C} other {Do}} op de piano",
         "l5": "Herhaling"
       },
       "u6": {
-        "title": "Re: de 4e lijn",
-        "l1": "Maak kennis met re",
-        "l2": "Schrijf re",
-        "l3": "Hoor re",
-        "l4": "Re op de piano",
+        "title": "{names, select, letters {D} other {Re}}: de 4e lijn",
+        "glyph": "{names, select, letters {D} other {re}}",
+        "l1": "Maak kennis met {names, select, letters {D} other {re}}",
+        "l2": "Schrijf {names, select, letters {D} other {re}}",
+        "l3": "Hoor {names, select, letters {D} other {re}}",
+        "l4": "{names, select, letters {D} other {Re}} op de piano",
         "l5": "Herhaling"
       },
       "u7": {
-        "title": "Si: de middelste lijn",
-        "l1": "Maak kennis met si",
-        "l2": "Schrijf si",
-        "l3": "Hoor si",
-        "l4": "Si op de piano",
+        "title": "{names, select, letters {B} other {Si}}: de middelste lijn",
+        "glyph": "{names, select, letters {B} other {si}}",
+        "l1": "Maak kennis met {names, select, letters {B} other {si}}",
+        "l2": "Schrijf {names, select, letters {B} other {si}}",
+        "l3": "Hoor {names, select, letters {B} other {si}}",
+        "l4": "{names, select, letters {B} other {Si}} op de piano",
         "l5": "Herhaling"
       }
     },
@@ -1576,12 +1583,12 @@
       },
       "eyebrowLesson": "Les {id} · {clef} · {key}",
       "askWrite": "Schrijf {name} op de balk",
-      "askHear": "Welke noot komt na sol?",
-      "askHearPiano": "Speel de noot die na sol komt",
+      "askHear": "Welke noot komt na {sol}?",
+      "askHearPiano": "Speel de noot die na {sol} komt",
       "idleWrite": "Tik op de balk waar de noot hoort.",
       "idleWriteCheck": "Sleep hem of verschuif hem met de pijlen, en dan Controleer.",
-      "idleHear": "Luister: eerst sol, dan de noot. Welke is het?",
-      "idleHearTap": "Tik op Luisteren: eerst sol, dan de noot. Welke is het?",
+      "idleHear": "Luister: eerst {sol}, dan de noot. Welke is het?",
+      "idleHearTap": "Tik op Luisteren: eerst {sol}, dan de noot. Welke is het?",
       "hear": "Luisteren",
       "hearAgain": "Nog eens horen",
       "hearSame": "even hoog als {sol}",
@@ -1629,7 +1636,14 @@
       "times": "×{count}",
       "slowChip": "{note}, {value} seconden",
       "comeBack": "Deze noten komen de volgende ronde vaker terug.",
-      "allGood": "Niets te oefenen: elke noot goed, en snel.",
+      "allGood": "Niets te oefenen: elke noot goed, geen langzamer dan 3 s.",
+      "nextStar": {
+        "one": "Eerste ster: {pct}% goed",
+        "two": "Tweede ster: {pct}% goed",
+        "accuracy": "Derde ster: {pct}% goed",
+        "speed": "Derde ster: gemiddeld onder {secs} s per noot",
+        "both": "Derde ster: {pct}% goed, gemiddeld onder {secs} s per noot"
+      },
       "bySign": "Per teken",
       "groupKey": "{names} uit de voortekening",
       "groupKeyMany": "Kruisen en mollen uit de voortekening",
@@ -1645,6 +1659,9 @@
       "lessonSub": "Blok {unit} · {title}",
       "lessonBack": "Terug naar het leerpad",
       "toPath": "Leerpad"
+    },
+    "intro": {
+      "listenTitle": "Hoor deze noot"
     }
   },
   "scales": {
@@ -3181,6 +3198,14 @@
     "countBetter": "{count} beter",
     "countFix": "{count} opgelost",
     "footer": "Updates komen vanzelf binnen de volgende keer dat je Muzieklab opent. Je voortgang blijft op dit apparaat en blijft bij elke update bewaard.",
+    "v0_25_0": {
+      "title": "Een rustiger eerste les",
+      "try": "Open het leerpad",
+      "intro": "Een les waarin je een nieuwe noot leert kennen, laat die nu eerst zien en legt hem uit: de noot op de balk, zijn beide namen en waar hij staat, met Luisteren en Start. In die les is een hint gratis.",
+      "names": "De lessen met de eerste noten heten zoals jij noten noemt: Maak kennis met G met A B C, Maak kennis met sol met do re mi. De vraag bij het horen volgt ook.",
+      "short": "Blok 1 heeft één noot, dus de lessen zijn korter: 7 noten per les en 10 in de herhaling, waar het 10 en 20 waren.",
+      "stars": "Ronde klaar bij Noten lezen zegt wat de volgende ster vraagt, zoals gemiddeld onder 2 s per noot."
+    },
     "v0_24_2": {
       "title": "Elke oefening op je instrument",
       "rhythm": "Ritmes klinken nu ook op het instrument dat je kiest bij Instellingen → Instrument, in plaats van op een houtblok: Echo, Luister en schrijf, Luisteren bij de resultaten en de voorbeelden in Leren. Alleen de metronoomtikken en het tikgeluid blijven zoals ze waren."

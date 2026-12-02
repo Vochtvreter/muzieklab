@@ -196,59 +196,66 @@
     "lockedLessonTitled": "Lesson {id} · {title}, locked",
     "pitch": {
       "u1": {
-        "title": "Sol: the G line",
-        "l1": "Meet sol",
-        "l2": "Write sol",
-        "l3": "Sol on the piano",
-        "l4": "Write sol, quickly",
+        "title": "{names, select, letters {G: the 2nd line} other {Sol: the G line}}",
+        "glyph": "{names, select, letters {G} other {sol}}",
+        "l1": "Meet {names, select, letters {G} other {sol}}",
+        "l2": "Write {names, select, letters {G} other {sol}}",
+        "l3": "{names, select, letters {G} other {Sol}} on the piano",
+        "l4": "Write {names, select, letters {G} other {sol}}, quickly",
         "l5": "Unit review"
       },
       "u2": {
-        "title": "Mi: the bottom line",
-        "l1": "Meet mi",
-        "l2": "Write mi",
-        "l3": "Hear mi",
-        "l4": "Mi on the piano",
+        "title": "{names, select, letters {E} other {Mi}}: the bottom line",
+        "glyph": "{names, select, letters {E} other {mi}}",
+        "l1": "Meet {names, select, letters {E} other {mi}}",
+        "l2": "Write {names, select, letters {E} other {mi}}",
+        "l3": "Hear {names, select, letters {E} other {mi}}",
+        "l4": "{names, select, letters {E} other {Mi}} on the piano",
         "l5": "Unit review"
       },
       "u3": {
-        "title": "Fa: the bottom space",
-        "l1": "Meet fa",
-        "l2": "Write fa",
-        "l3": "Hear fa",
-        "l4": "Fa on the piano",
+        "title": "{names, select, letters {F} other {Fa}}: the bottom space",
+        "glyph": "{names, select, letters {F} other {fa}}",
+        "l1": "Meet {names, select, letters {F} other {fa}}",
+        "l2": "Write {names, select, letters {F} other {fa}}",
+        "l3": "Hear {names, select, letters {F} other {fa}}",
+        "l4": "{names, select, letters {F} other {Fa}} on the piano",
         "l5": "Unit review"
       },
       "u4": {
-        "title": "La: the 2nd space",
-        "l1": "Meet la",
-        "l2": "Write la",
-        "l3": "Hear la",
-        "l4": "La on the piano",
+        "title": "{names, select, letters {A} other {La}}: the 2nd space",
+        "glyph": "{names, select, letters {A} other {la}}",
+        "l1": "Meet {names, select, letters {A} other {la}}",
+        "l2": "Write {names, select, letters {A} other {la}}",
+        "l3": "Hear {names, select, letters {A} other {la}}",
+        "l4": "{names, select, letters {A} other {La}} on the piano",
         "l5": "Unit review"
       },
       "u5": {
-        "title": "Do: the 3rd space",
-        "l1": "Meet do",
-        "l2": "Write do",
-        "l3": "Hear do",
-        "l4": "Do on the piano",
+        "title": "{names, select, letters {C} other {Do}}: the 3rd space",
+        "glyph": "{names, select, letters {C} other {do}}",
+        "l1": "Meet {names, select, letters {C} other {do}}",
+        "l2": "Write {names, select, letters {C} other {do}}",
+        "l3": "Hear {names, select, letters {C} other {do}}",
+        "l4": "{names, select, letters {C} other {Do}} on the piano",
         "l5": "Unit review"
       },
       "u6": {
-        "title": "Re: the 4th line",
-        "l1": "Meet re",
-        "l2": "Write re",
-        "l3": "Hear re",
-        "l4": "Re on the piano",
+        "title": "{names, select, letters {D} other {Re}}: the 4th line",
+        "glyph": "{names, select, letters {D} other {re}}",
+        "l1": "Meet {names, select, letters {D} other {re}}",
+        "l2": "Write {names, select, letters {D} other {re}}",
+        "l3": "Hear {names, select, letters {D} other {re}}",
+        "l4": "{names, select, letters {D} other {Re}} on the piano",
         "l5": "Unit review"
       },
       "u7": {
-        "title": "Si: the middle line",
-        "l1": "Meet si",
-        "l2": "Write si",
-        "l3": "Hear si",
-        "l4": "Si on the piano",
+        "title": "{names, select, letters {B} other {Si}}: the middle line",
+        "glyph": "{names, select, letters {B} other {si}}",
+        "l1": "Meet {names, select, letters {B} other {si}}",
+        "l2": "Write {names, select, letters {B} other {si}}",
+        "l3": "Hear {names, select, letters {B} other {si}}",
+        "l4": "{names, select, letters {B} other {Si}} on the piano",
         "l5": "Unit review"
       }
     },
@@ -1576,12 +1583,12 @@
       },
       "eyebrowLesson": "Lesson {id} · {clef} · {key}",
       "askWrite": "Write {name} on the staff",
-      "askHear": "Which note comes after sol?",
-      "askHearPiano": "Play the note that comes after sol",
+      "askHear": "Which note comes after {sol}?",
+      "askHearPiano": "Play the note that comes after {sol}",
       "idleWrite": "Tap the staff where the note goes.",
       "idleWriteCheck": "Drag it or use the arrows to move it, then Check.",
-      "idleHear": "Listen: first sol, then the note. Which one is it?",
-      "idleHearTap": "Tap Hear it: first sol, then the note. Which one is it?",
+      "idleHear": "Listen: first {sol}, then the note. Which one is it?",
+      "idleHearTap": "Tap Hear it: first {sol}, then the note. Which one is it?",
       "hear": "Hear it",
       "hearAgain": "Hear it again",
       "hearSame": "the same as {sol}",
@@ -1629,7 +1636,14 @@
       "times": "×{count}",
       "slowChip": "{note}, {value} seconds",
       "comeBack": "These notes come back more often next round.",
-      "allGood": "Nothing to practise: every note right, and quick.",
+      "allGood": "Nothing to practise: every note right, none over 3 s.",
+      "nextStar": {
+        "one": "First star: {pct}% right",
+        "two": "Second star: {pct}% right",
+        "accuracy": "Third star: {pct}% right",
+        "speed": "Third star: average under {secs} s a note",
+        "both": "Third star: {pct}% right, average under {secs} s a note"
+      },
       "bySign": "By sign",
       "groupKey": "{names} from the key signature",
       "groupKeyMany": "Sharps and flats from the key signature",
@@ -1645,6 +1659,9 @@
       "lessonSub": "Unit {unit} · {title}",
       "lessonBack": "Back to the path",
       "toPath": "Learning path"
+    },
+    "intro": {
+      "listenTitle": "Hear this note"
     }
   },
   "scales": {
@@ -3181,6 +3198,14 @@
     "countBetter": "{count} better",
     "countFix": "{count} fixed",
     "footer": "Updates arrive by themselves the next time you open Muzieklab. Your progress stays on this device and is kept with every update.",
+    "v0_25_0": {
+      "title": "A gentler first lesson",
+      "try": "Open the path",
+      "intro": "A lesson that meets a new note now shows and explains it first: the note on the staff, both its names and where it sits, with Listen and Start. In that lesson a hint is free.",
+      "names": "The first-notes lessons are named as you name notes: Meet G with A B C, Meet sol with do re mi. The question in Hear it follows too.",
+      "short": "Unit 1 has one note, so its lessons are shorter: 7 notes each and 10 in the review, where it was 10 and 20.",
+      "stars": "Round done in Read notes says what the next star needs, such as an average under 2 s a note."
+    },
     "v0_24_2": {
       "title": "Every exercise on your instrument",
       "rhythm": "Rhythms now play on the instrument picked in Settings → Instrument too, instead of a woodblock: Echo, Listen and write, Results' Listen and Learn's examples. Only the metronome clicks and the tap sound stay as they were."

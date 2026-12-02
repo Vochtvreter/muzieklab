@@ -11,6 +11,7 @@ import {
   noteId,
   noteRoundXp,
   noteMidi,
+  nextNoteStar,
   noteStars,
   pianoKeyMidi,
   roundExtras,
@@ -242,6 +243,13 @@ describe('scoreRound', () => {
     expect(noteStars(70, 1000)).toBe(1);
     expect(noteStars(85, 1000)).toBe(2);
     expect(noteStars(95, 1999)).toBe(3);
+    // What the next star needs (Round done says it): more right answers, a quicker average, or both; nothing at three.
+    expect(nextNoteStar(50, 1000)).toBe('one');
+    expect(nextNoteStar(70, 1000)).toBe('two');
+    expect(nextNoteStar(90, 1000)).toBe('accuracy');
+    expect(nextNoteStar(100, 2500)).toBe('speed');
+    expect(nextNoteStar(90, 2500)).toBe('both');
+    expect(nextNoteStar(100, 1999)).toBeNull();
     expect(noteStars(100, 2500)).toBe(2);
   });
 

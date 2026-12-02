@@ -66,3 +66,45 @@ describe('Round done: the score', () => {
     screen.getByRole('img', { name: '2 of 3 stars' });
   });
 });
+
+describe('Round done: what the next star needs (§3.5)', () => {
+  const allRight = (ms: number): NoteAnswer[] => run.notes.map((n): NoteAnswer => ({ outcome: 'right', ms, given: { kind: 'name', letter: letterOf(n.step), alter: n.alter } }));
+  const show = (given: NoteAnswer[]): void => {
+    render(
+      <StoreProvider>
+        <Round given={given} />
+      </StoreProvider>,
+    );
+  };
+
+  it('says the third star needs a quicker average when every note was right but slowly', () => {
+    show(allRight(2500));
+    screen.getByRole('img', { name: '2 of 3 stars' });
+    expect(document.querySelector('.score-next')?.textContent).toBe('Third star: average under 2 s a note');
+    // Nothing is listed to practise, and the line no longer calls a 2.5 s average quick.
+    screen.getByText('Nothing to practise: every note right, none over 3 s.');
+  });
+
+  it('says how many right answers the next star needs', () => {
+    // 18 of 20 right and quick: two stars, the third needs 95%.
+    show(allRight(1200).map((a, i) => (i < 2 ? answers[i] : a)));
+    expect(document.querySelector('.score-next')?.textContent).toBe('Third star: 95% right');
+    cleanup();
+    // 16 of 20: one star, the second needs 85%.
+    show(allRight(1200).map((a, i) => (i < 4 ? answers[i] : a)));
+    expect(document.querySelector('.score-next')?.textContent).toBe('Second star: 85% right');
+    cleanup();
+    // Every note wrong: no star yet.
+    show(answers);
+    expect(document.querySelector('.score-next')?.textContent).toBe('First star: 70% right');
+  });
+
+  it('has nothing to add with three stars, or when no note was answered', () => {
+    show(allRight(1200));
+    screen.getByRole('img', { name: '3 of 3 stars' });
+    expect(document.querySelector('.score-next')).toBeNull();
+    cleanup();
+    show([]);
+    expect(document.querySelector('.score-next')).toBeNull();
+  });
+});

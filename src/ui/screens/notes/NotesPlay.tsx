@@ -28,6 +28,7 @@ import {
   type NoteAnswer,
   type Step,
 } from '../../../core/api';
+import { meetNote } from '../../../game/notesPath';
 import { pathLessonOf } from '../../../game/tracks';
 import { PitchStaff, type PitchMark, type PitchNote } from '../../../render/PitchStaff';
 import { staffRoom, stepAtY } from '../../../render/pitchDraw';
@@ -38,9 +39,11 @@ import { Segmented } from '../../components/Controls';
 import { ExerciseHeader } from '../../components/ExerciseHeader';
 import { Icon } from '../../components/Icon';
 import { BLACK_KBD, NameButtons, Piano, SignRow, WHITE_KBD, type KeyMark } from '../../components/NoteInputs';
-import { SHORT_PHONE, SHORTER_PHONE, useBreakpoint, useDocTitle, useExerciseLayout, useKeyboardHints, useMediaQuery } from '../../hooks';
+import { Sheet } from '../../components/Sheet';
+import { SHORT_PHONE, SHORTER_PHONE, useBreakpoint, useDocTitle, useExerciseLayout, useKeyboardHints, useLingering, useMediaQuery } from '../../hooks';
 import { keyForTabbedControl } from '../../lib/focusModality';
 import { useLearnReturn } from '../../lib/learnReturn';
+import { pathText } from '../../lib/lessons';
 import {
   feedbackText,
   fullName,
@@ -59,6 +62,7 @@ import { useFocusHandOff } from '../../lib/screenFocus';
 import { guardFollowUpTap } from '../../lib/tapGuard';
 import { leave, Link, navigate, openedFrom } from '../../router';
 import { todayIso, useStore, type NoteRun } from '../../store';
+import { NoteIntroContent } from './NoteIntro';
 
 /** A right answer without a hint moves on after this long. */
 const AUTO_NEXT_MS = 700;
@@ -116,6 +120,12 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   // context and sound at the next tap, over what it plays. Until a tap (Hear it, an answer, Next note) nothing sounds.
   const [waiting, setWaiting] = useState(!!run.needsGesture);
   const shownAt = useRef(performance.now());
+  // A lesson that meets a new note ("Meet sol"): its intro sheet comes before the first note until it has been seen,
+  // and its hints are free (§3.5): the lesson is there to get to know the note.
+  const meet = run.lesson ? meetNote(run.lesson.track, run.lesson.id) : null;
+  const freeHints = meet !== null;
+  const [intro, setIntro] = useState<'open' | null>(() => (meet && !state.prefs.seenIntros.includes(meet.id) ? 'open' : null));
+  const { shown: introShown, closing: introClosing } = useLingering(intro, 240);
   const note = notes[i];
   const task = note.task;
   const system: NameSystem = mode === 'solfege' ? 'solfege' : 'letters';
@@ -197,7 +207,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
       if (g !== null) setWaiting(false);
       const ms = g === null ? timer * 1000 : Math.round(performance.now() - shownAt.current);
       const right = g !== null && isRight(note, g);
-      const outcome: NoteAnswer['outcome'] = g === null ? 'timeout' : right ? (hinted ? 'hinted' : 'right') : 'wrong';
+      const outcome: NoteAnswer['outcome'] = g === null ? 'timeout' : right ? (hinted && !freeHints ? 'hinted' : 'right') : 'wrong';
       setAnswers((a) => [...a.slice(0, i), { outcome, ms, given: g }]);
       setGiven(g);
       setDone(true);
@@ -206,7 +216,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
       if (g?.kind === 'piano') sound(right ? [midi] : [pianoKeyMidi(note, g.pc), midi], CORRECTION_GAP);
       else if (g !== null || !waiting) sound([midi]);
     },
-    [done, note, hinted, i, timer, sound, holdFocus, waiting],
+    [done, note, hinted, freeHints, i, timer, sound, holdFocus, waiting],
   );
   // A piano key: the answer, or after it just its sound, to compare with the right note.
   const pressKey = useCallback(
@@ -227,7 +237,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
 
   // Time per note: the bar runs down and a timeout counts as missed.
   useEffect(() => {
-    if (!timer || done) return;
+    if (!timer || done || intro) return;
     const id = window.setInterval(() => {
       // In a hidden tab the clock waits (browsers slow this interval down but keep it running); coming back restarts it.
       if (document.visibilityState === 'hidden') return;
@@ -236,7 +246,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
       if (rest <= 0) answer(null);
     }, 100);
     return () => window.clearInterval(id);
-  }, [timer, done, answer]);
+  }, [timer, done, answer, intro]);
 
   // Coming back to the tab restarts the current note's clock, so time away is not counted.
   useEffect(() => {
@@ -263,6 +273,8 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      // The intro sheet is open: its own buttons take Enter and Space, and no key answers a note under it.
+      if (intro) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
       // A button reached with Tab (Skip, another mode, a piano key, ▲ ▼) takes Space and Enter itself, and the Quit link
@@ -316,7 +328,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, done, sign, signs, answer, pressKey, next, desktop, task, writing, ghost, move, letters]);
+  }, [mode, done, sign, signs, answer, pressKey, next, desktop, task, writing, ghost, move, letters, intro]);
 
   // A round that writes notes draws a taller staff with fewer bars (on a phone, on its side too), so a line or space is
   // easy to point at. A tablet keeps six bars (NoteTablet draws eight): at its staff size eight leave no room for a sharp
@@ -367,6 +379,9 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
     ? t('notes.play.eyebrowLesson', { id: pathLessonOf(run.lesson.track, run.lesson.id)?.id ?? run.lesson.id, clef: t('notes.clefLong.' + note.clef), key: majorName(note.key) })
     : t('notes.play.eyebrow', { clef: t('notes.clefLong.' + note.clef), key: majorName(note.key) });
 
+  // The note every heard note is measured from (sol), named as the player names notes (on the piano too, which has no
+  // names of its own to follow).
+  const hearSol = ((mode === 'piano' ? state.prefs.noteNames : nameSystem) === 'solfege' ? solfegeName : letterName)(letterOf(HEAR_REFERENCE), 0);
   // The feedback line: the answer's verdict, the hint, a new key or clef, or what to do.
   let feedback: string;
   let tone = '';
@@ -380,7 +395,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
   } else if (task === 'write') {
     feedback = t(ghost === null ? 'notes.play.idleWrite' : 'notes.play.idleWriteCheck');
   } else if (task === 'hear') {
-    feedback = t(waiting ? 'notes.play.idleHearTap' : 'notes.play.idleHear');
+    feedback = t(waiting ? 'notes.play.idleHearTap' : 'notes.play.idleHear', { sol: hearSol });
   } else if (i > 0 && notes[i - 1].key !== note.key) {
     feedback = t('notes.play.newKey', { key: majorName(note.key), signs: keySignsText(note.key) });
     tone = 'news';
@@ -532,6 +547,8 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
         onClick={() => {
           holdFocus();
           setHinted(true);
+          // A free hint costs no time either: the note's clock starts again as the hint opens.
+          if (freeHints) shownAt.current = performance.now();
         }}>
         {t('notes.play.hint')}
       </button>
@@ -559,11 +576,30 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
     e.preventDefault();
     quit();
   };
+  // Start on the intro sheet: it has been seen (it shows once), and the first note's clock starts now.
+  const startRound = (): void => {
+    if (meet) dispatch({ type: 'prefs', patch: { seenIntros: [...new Set([...state.prefs.seenIntros, meet.id])] } });
+    setIntro(null);
+    shownAt.current = performance.now();
+  };
+  const introSheet = introShown && meet && (
+    <Sheet variant={desktop ? 'dialog' : 'sheet'} closing={introClosing} panelKey="noteintro" labelledBy="introtitle" maxWidth={desktop ? 440 : undefined} low
+      returnFocus={() => document.querySelector<HTMLElement>('.name-btn, .piano button, .nwrite-staff')}>
+      <NoteIntroContent title={pathText(pathLessonOf(run.lesson!.track, run.lesson!.id)?.title ?? '', state.prefs.noteNames)} clef={note.clef} step={meet.step}
+        system={state.prefs.noteNames} onStart={startRound}
+        onListen={() => {
+          // Listen always sounds, also with Hear the notes off: it was asked for.
+          unlockAudio();
+          engine().pitches([noteMidi({ ...note, step: meet.step, alter: 0 })]);
+        }} />
+    </Sheet>
+  );
+
   const ask =
     task === 'write'
       ? t('notes.play.askWrite', { name: target })
       : task === 'hear'
-        ? t(mode === 'piano' ? 'notes.play.askHearPiano' : 'notes.play.askHear')
+        ? t(mode === 'piano' ? 'notes.play.askHearPiano' : 'notes.play.askHear', { sol: hearSol })
         : t(mode === 'piano' ? 'notes.play.askPiano' : 'notes.play.askNames');
 
   // Tablet and desktop: the exercise header. Esc quits on desktop (as before, also on a touch screen at desktop width).
@@ -622,6 +658,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
           </section>
           {skipLink}
         </main>
+        {introSheet}
       </div>
     );
   }
@@ -679,6 +716,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
             </aside>
           </div>
         </main>
+        {introSheet}
       </div>
     );
   }
@@ -715,6 +753,7 @@ function Round({ run }: { run: NoteRun }): JSX.Element {
           {actions}
         </div>
       </div>
+      {introSheet}
     </ExerciseFrame>
   );
 }

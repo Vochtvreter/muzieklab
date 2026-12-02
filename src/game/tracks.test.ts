@@ -33,7 +33,7 @@ describe('the Learning path (DESIGN.md §8.2)', () => {
       'rhythm 4', 'pitch 5', 'rhythm 5', 'pitch 6', 'rhythm 6', 'pitch 7', 'rhythm 7',
     ]);
     // The new notes in the order of the plan: sol mi fa la do re si.
-    expect(PATH_UNITS.filter((u) => u.track === 'pitch').map((u) => u.glyph)).toEqual(FIRST_NOTES.map((n) => n.name));
+    expect(PATH_UNITS.filter((u) => u.track === 'pitch').map((u) => u.ref)).toEqual(FIRST_NOTES.map((_, i) => i + 1));
   });
 
   it('holds every unit once, numbered 1, 2, 3, …, with lessons "u.l"', () => {

@@ -51,12 +51,16 @@ const PITCH_BASE: Partial<NoteSettings> = {
   clefs: ['treble'], keys: ['C'], mixKeys: false, input: 'names', range: 'staff', extras: 'none', count: 10, timer: 0, tasks: ['read'], stress: [],
 };
 
+/** Unit 1 has one note, so its lessons are short: enough to meet it, and one slip still leaves two stars (6 of 7 is 86%). */
+const SOL_COUNT = 7;
+
 /**
  * A First notes unit: the notes learned so far, the new one coming up more often. Read it, write it, hear it (after
  * sol), find it on the piano, then a review that takes turns at all three. Sol alone cannot be heard against itself, so
- * unit 1 writes it against the clock instead, and its review reads and writes. Of two notes (mi's unit) the hearing
- * lesson does not stress mi: there it would be the answer three times in four, which a player could give without
- * listening (with a note at most twice in a row, the note after a pair is the other one).
+ * unit 1 writes it against the clock instead, and its review reads and writes; with one note to ask for, its lessons
+ * are short (7 notes, the review 10). Of two notes (mi's unit) the hearing lesson does not stress mi: there it would be
+ * the answer three times in four, which a player could give without listening (with a note at most twice in a row, the
+ * note after a pair is the other one).
  */
 function pitchUnit(n: number): NoteUnit {
   const known = FIRST_NOTES.slice(0, n).map((x) => x.step);
@@ -64,11 +68,11 @@ function pitchUnit(n: number): NoteUnit {
   const lessons: Partial<NoteSettings>[] =
     n === 1
       ? [
-          {}, // Meet sol
-          { tasks: ['write'] }, // Write sol
-          { input: 'piano' }, // Sol on the piano
-          { tasks: ['write'], timer: 5 }, // Write sol, quickly
-          { tasks: ['read', 'write'], count: 20 }, // Unit review
+          { count: SOL_COUNT }, // Meet sol
+          { tasks: ['write'], count: SOL_COUNT }, // Write sol
+          { input: 'piano', count: SOL_COUNT }, // Sol on the piano
+          { tasks: ['write'], timer: 5, count: SOL_COUNT }, // Write sol, quickly
+          { tasks: ['read', 'write'], count: 10 }, // Unit review
         ]
       : [
           { stress: [step] }, // Meet the new note
@@ -77,10 +81,26 @@ function pitchUnit(n: number): NoteUnit {
           { input: 'piano', stress: [step], count: 15 }, // On the piano
           { tasks: ['read', 'write', 'hear'], count: 30 }, // Unit review
         ];
-  return unit('pitch', n, FIRST_NOTES[n - 1].name, { ...PITCH_BASE, only: known }, lessons);
+  // The unit's badge on the Path is its note, named as the player names notes: a message key (path.pitch.u1.glyph).
+  return unit('pitch', n, `path.pitch.u${n}.glyph`, { ...PITCH_BASE, only: known }, lessons);
 }
 
 export const PITCH_UNITS: NoteUnit[] = FIRST_NOTES.map((_, i) => pitchUnit(i + 1));
+
+/**
+ * The note a lesson introduces, with its id in prefs.seenIntros ("pitch:sol"): the first lesson of a First notes unit
+ * ("Meet sol") meets the unit's new note. Such a lesson opens with the intro sheet until it has been seen, and its
+ * hints are free (DESIGN.md §3.5, §8.2). Null for every other lesson.
+ */
+export function meetNote(track: NoteTrackId, lessonId: string): { id: string; step: Step } | null {
+  if (track !== 'pitch') return null;
+  const [unitId, lesson] = lessonId.split('.').map(Number);
+  const note = FIRST_NOTES[unitId - 1];
+  return note && lesson === 1 ? { id: 'pitch:' + note.name, step: note.step } : null;
+}
+
+/** Every id a note intro can have, for validating stored prefs (as INTRO_IDS does for the rhythm symbols). */
+export const NOTE_INTRO_IDS: readonly string[] = FIRST_NOTES.map((n) => 'pitch:' + n.name);
 
 /** Every Read notes lesson spells out each setting, so nothing from the player's own setup leaks in. */
 const NOTES_BASE: Partial<NoteSettings> = { keys: ['C'], mixKeys: false, input: 'names', range: 'staff', extras: 'none', count: 10, timer: 0, tasks: ['read'], only: [], stress: [] };

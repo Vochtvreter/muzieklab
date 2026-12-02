@@ -14,14 +14,14 @@ import { PATH_UNITS, type PathLesson, type PathUnit } from '../../game/tracks';
 import { PitchStaff, type PitchNote } from '../../render/PitchStaff';
 import { streak } from '../../game/storage';
 import { levelInfo, type LevelInfo } from '../../game/xp';
-import { dateParts, t, tx } from '../../i18n';
+import { dateParts, t } from '../../i18n';
 import { AppShell } from '../components/AppShell';
 import { LessonTiles, StaffBox } from '../components/Bits';
 import { DateTile, LevelContent, StreakPill, XpBar } from '../components/Reward';
 import { Sheet } from '../components/Sheet';
 import { useBreakpoint, useDocTitle, useLingering, useToday } from '../hooks';
 import { wholePercent } from '../lib/format';
-import { continueLesson, lessonNumber, lessonPreview, noteLessonPreview, unitStates } from '../lib/lessons';
+import { continueLesson, lessonNumber, lessonPreview, noteLessonPreview, pathText, unitStates } from '../lib/lessons';
 import { letterName, majorName, solfegeName } from '../lib/noteText';
 import { describeBars } from '../lib/notation';
 import { Link } from '../router';
@@ -187,7 +187,7 @@ export function Home(): JSX.Element {
           })}
         </div>
         <h2 id="continue-title" className="continue-title">
-          {tx(cont.lesson.title)}
+          {pathText(cont.lesson.title, state.prefs.noteNames)}
         </h2>
       </div>
       {/* No meter, bars or tempo over the staff: the staff shows the meter, the lesson title says what it is. */}
@@ -338,7 +338,7 @@ function PathSummary({ currentUnit, currentId }: { currentUnit: PathUnit; curren
         <span className="eyebrow">{t('home.pathEyebrow')}</span>
         <span className="mono-muted">{t('home.pathUnitOf', { unit: currentUnit.id, total: PATH_UNITS.length })}</span>
       </span>
-      <span className="path-card-current">{t('path.unitTitle', { id: currentUnit.id, title: tx(currentUnit.titleKey) })}</span>
+      <span className="path-card-current">{t('path.unitTitle', { id: currentUnit.id, title: pathText(currentUnit.titleKey, state.prefs.noteNames) })}</span>
       <span aria-hidden="true" className="path-card-bar" style={{ gridTemplateColumns: `repeat(${PATH_UNITS.length}, minmax(0, 1fr))` }}>
         {states.map((st, i) => (
           <span key={PATH_UNITS[i].id} className={'path-card-seg path-card-seg--' + st} />
@@ -348,8 +348,8 @@ function PathSummary({ currentUnit, currentId }: { currentUnit: PathUnit; curren
       {cur && (
         <span className="muted-text">
           {cur.track === 'rhythm'
-            ? t('path.next', { lesson: cur.id, title: tx(cur.title), bpm: lessonSettings(cur.ref).tempo })
-            : t('path.nextNotes', { lesson: cur.id, title: tx(cur.title) })}
+            ? t('path.next', { lesson: cur.id, title: pathText(cur.title, state.prefs.noteNames), bpm: lessonSettings(cur.ref).tempo })
+            : t('path.nextNotes', { lesson: cur.id, title: pathText(cur.title, state.prefs.noteNames) })}
         </span>
       )}
       <span className="path-card-link">{t('home.pathView')}</span>

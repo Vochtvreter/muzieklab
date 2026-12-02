@@ -11,7 +11,7 @@ import { findPathLesson, pathLessonOf } from '../../game/tracks';
 import { levelInfo } from '../../game/xp';
 import type { NoteMark } from '../../render/Staff';
 import { LengthLane } from '../../render/LengthLane';
-import { dateParts, t, tipText, tx } from '../../i18n';
+import { dateParts, t, tipText } from '../../i18n';
 import { applyAudioPrefs, engine, unlockAudio } from '../audio';
 import { ExerciseFrame } from '../components/AppShell';
 import { StaffBox } from '../components/Bits';
@@ -22,7 +22,7 @@ import { exerciseView } from '../exerciseView';
 import { useBreakpoint, useDocTitle, useLingering } from '../hooks';
 import { starsLabel, wholePercent } from '../lib/format';
 import { calibrateQuery, useLearnReturn } from '../lib/learnReturn';
-import { lessonOutcome } from '../lib/lessons';
+import { lessonOutcome, pathText } from '../lib/lessons';
 import { describeBars } from '../lib/notation';
 import { Link, navigate } from '../router';
 import { runSetup, useStore, type LastResult } from '../store';
@@ -151,7 +151,7 @@ export function Results(): JSX.Element | null {
   /** Next lesson when the path goes on, else a new exercise with the same settings (Next exercise; New exercise under 2 stars). */
   const moveOn = (className: string): JSX.Element =>
     goOn ? (
-      <button type="button" className={className} aria-label={t('results.nextLessonLabel', { id: goOn.id, title: tx(goOn.title) })}
+      <button type="button" className={className} aria-label={t('results.nextLessonLabel', { id: goOn.id, title: pathText(goOn.title, state.prefs.noteNames) })}
         onClick={() => {
           engine().stop();
           startLesson(goOn.id, { replace: true });

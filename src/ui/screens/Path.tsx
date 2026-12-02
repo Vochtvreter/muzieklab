@@ -11,12 +11,13 @@ import { lessonOpen, starsOf, trackLessons, unitStatesIn, unitStarsIn, type Trac
 import { allStars, LEARNING_PATH, pathNext, type PathLesson, type PathUnit } from '../../game/tracks';
 import type { Progress } from '../../game/storage';
 import { SHOWN_STARS } from '../../core/api';
-import { t, tx } from '../../i18n';
+import { t } from '../../i18n';
 import { AppShell } from '../components/AppShell';
 import { StarsMark } from '../components/Bits';
 import { Icon } from '../components/Icon';
 import { useBreakpoint, useDocTitle } from '../hooks';
 import { starsLabel } from '../lib/format';
+import { pathText } from '../lib/lessons';
 import { Link } from '../router';
 import { useStore } from '../store';
 import { useStartPathLesson } from './start';
@@ -78,7 +79,7 @@ export function PathScreen(): JSX.Element {
             <div className="path-main-head">
               <div className="path-main-text">
                 <h2 id="track-title" className="path-track-title">
-                  {t('path.unitTitle', { id: v.unit.id, title: tx(v.unit.titleKey) })}
+                  {t('path.unitTitle', { id: v.unit.id, title: pathText(v.unit.titleKey, state.prefs.noteNames) })}
                 </h2>
                 <PathInfo view={v} />
               </div>
@@ -147,6 +148,8 @@ function PathInfo({ view: v }: { view: PathView }): JSX.Element {
 
 function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progress: Progress; tiles: boolean; onPlay(id: string): void }): JSX.Element {
   const { track, states } = v;
+  // The First notes units name their note as the player does: "G" or "sol" in the badge and the titles.
+  const names = useStore().state.prefs.noteNames;
   const curUnit = states.indexOf('current');
   // The current unit is open; any open unit can be opened instead, or closed.
   const [openUnit, setOpenUnit] = useState<number | null>(curUnit >= 0 ? track.units[curUnit].id : null);
@@ -169,10 +172,10 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
         const st = states[i];
         const isOpen = st !== 'locked' && openUnit === u.id;
         // "3/4", "1♯", "Mix" in the display face; two signs ("♯♭", "𝄞𝄢") a size smaller. A word is a message key.
-        const glyph = tx(u.glyph);
+        const glyph = pathText(u.glyph, names);
         const isText = /[0-9A-Za-z]/.test(glyph);
         const isPair = !isText && [...glyph].length === 2;
-        const title = t('path.unitTitle', { id: u.id, title: tx(u.titleKey) });
+        const title = t('path.unitTitle', { id: u.id, title: pathText(u.titleKey, names) });
         const score = { stars: unitStarsIn(p, track, u.id), max: u.lessons.length * SHOWN_STARS };
         const panel = `unit-${u.id}`;
         return (
@@ -204,7 +207,7 @@ function Units({ view: v, progress: p, tiles, onPlay }: { view: PathView; progre
                 <div className="unit-stars">
                   {u.lessons.map((l) => {
                     const n = starsOf(p, track, l);
-                    const label = t('path.playLesson', { id: l.id, title: tx(l.title), stars: starsLabel(n) });
+                    const label = t('path.playLesson', { id: l.id, title: pathText(l.title, names), stars: starsLabel(n) });
                     // Open lessons can be played again, e.g. to turn two stars into three.
                     return lessonOpen(p, track, l.id) ? (
                       <button key={l.id} type="button" className={'lesson-stars' + (n ? ' has-stars' : '')} title={label} aria-label={label}
@@ -243,11 +246,12 @@ function Lessons({ unit, view: v, progress: p, tiles, onPlay }: {
   tiles: boolean;
   onPlay(id: string): void;
 }): JSX.Element {
+  const names = useStore().state.prefs.noteNames;
   return (
     <ol className={tiles ? 'lesson-tiles' : 'lesson-rows'}>
       {unit.lessons.map((l) => {
         const n = starsOf(p, v.track, l);
-        const title = tx(l.title);
+        const title = pathText(l.title, names);
         const open = lessonOpen(p, v.track, l.id);
         const st = !open ? 'locked' : l.id === v.next?.id ? 'current' : n > 0 ? 'done' : 'open';
         const body = (
